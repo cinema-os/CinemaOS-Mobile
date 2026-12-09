@@ -115,6 +115,9 @@ import com.nuvio.app.features.details.components.DetailProductionSection
 import com.nuvio.app.features.details.components.DetailSeriesContent
 import com.nuvio.app.features.details.components.DetailSeriesListEpisode
 import com.nuvio.app.features.details.components.DetailSeriesListHeader
+import com.nuvio.app.features.details.components.episodeFilterEnabled
+import com.nuvio.app.features.details.components.filterEpisodes
+import nuvio.composeapp.generated.resources.episode_filter_empty
 import com.nuvio.app.features.details.components.DetailTrailersSection
 import com.nuvio.app.features.details.components.EpisodeWatchedActionSheet
 import com.nuvio.app.features.details.components.RatingSheet
@@ -710,6 +713,7 @@ fun MetaDetailsScreen(
                 val currentEpisodeListSeason = selectedEpisodeListSeason
                     ?.takeIf { it in episodeListGroupedEpisodes }
                     ?: defaultEpisodeListSeason
+                var episodeListQuery by rememberSaveable(meta.id, currentEpisodeListSeason) { mutableStateOf("") }
                 val hasProductionSection = remember(meta) {
                     meta.productionCompanies.isNotEmpty() || meta.networks.isNotEmpty()
                 }
@@ -1272,6 +1276,8 @@ fun MetaDetailsScreen(
                                         episodeListGroupedEpisodes = episodeListGroupedEpisodes,
                                         episodeListSeasons = episodeListSeasons,
                                         episodeListCurrentSeason = currentEpisodeListSeason,
+                                        episodeListQuery = episodeListQuery,
+                                        onEpisodeListQueryChange = { episodeListQuery = it },
                                         onEpisodeListSeasonSelect = { selectedEpisodeListSeason = it },
                                         onRetryComments = {
                                             detailsScope.launch {
@@ -2013,6 +2019,8 @@ private fun LazyListScope.configuredMetaSectionItems(
     episodeListGroupedEpisodes: Map<Int, List<MetaVideo>>,
     episodeListSeasons: List<Int>,
     episodeListCurrentSeason: Int?,
+    episodeListQuery: String,
+    onEpisodeListQueryChange: (String) -> Unit,
     onEpisodeListSeasonSelect: (Int) -> Unit,
     onRetryComments: () -> Unit,
     onLoadMoreComments: () -> Unit,
@@ -2120,8 +2128,9 @@ private fun LazyListScope.configuredMetaSectionItems(
 
     fun addLazyEpisodeListItems(key: String) {
         val currentSeason = episodeListCurrentSeason ?: return
-        val episodes = episodeListGroupedEpisodes[currentSeason].orEmpty()
-        if (episodes.isEmpty()) return
+        val allEpisodes = episodeListGroupedEpisodes[currentSeason].orEmpty()
+        if (allEpisodes.isEmpty()) return
+        val episodes = if (episodeFilterEnabled(meta, allEpisodes)) filterEpisodes(allEpisodes, episodeListQuery) else allEpisodes
 
         item(
             key = "$key-header",
@@ -2139,7 +2148,18 @@ private fun LazyListScope.configuredMetaSectionItems(
                     currentSeason = currentSeason,
                     horizontalScrollPadding = contentHorizontalPadding,
                     onSeasonSelect = onEpisodeListSeasonSelect,
+                    episodeQuery = episodeListQuery,
+                    onEpisodeQueryChange = onEpisodeListQueryChange,
                     onSeasonLongPress = onSeasonLongPress,
+                )
+            }
+        }
+        if (episodes.isEmpty()) {
+            item(key = "$key-filter-empty") {
+                Text(
+                    text = stringResource(Res.string.episode_filter_empty),
+                    modifier = Modifier.padding(horizontal = contentHorizontalPadding),
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
             }
         }

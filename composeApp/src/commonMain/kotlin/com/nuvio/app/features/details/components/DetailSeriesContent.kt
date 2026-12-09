@@ -1,5 +1,16 @@
 package com.nuvio.app.features.details.components
 
+import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.text.BasicTextField
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.Search
+import androidx.compose.material3.Icon
+import androidx.compose.ui.focus.onFocusChanged
+import androidx.compose.ui.graphics.SolidColor
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.TextStyle
+import com.nuvio.app.features.streams.isAnimeVideoId
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.Crossfade
 import androidx.compose.animation.animateContentSize
@@ -206,16 +217,24 @@ fun DetailSeriesContent(
                 Column(
                     verticalArrangement = Arrangement.spacedBy(16.dp),
                 ) {
-                    if (seasons.size == 1) {
-                        DetailSectionTitle(
-                            title = if (meta.type != "series" && seasonForContent <= 0) {
-                                stringResource(Res.string.details_videos)
-                            } else {
-                                seasonForContent.label()
-                            },
+                    val allEpisodes = groupedEpisodes.getValue(seasonForContent)
+                    val filterEnabled = episodeFilterEnabled(meta, allEpisodes)
+                    var query by rememberSaveable(meta.id, seasonForContent) { mutableStateOf("") }
+                    EpisodeFilterHeading(
+                        meta = meta,
+                        season = seasonForContent,
+                        showHeading = seasons.size == 1 || filterEnabled,
+                        showFilter = filterEnabled,
+                        query = query,
+                        onQueryChange = { query = it },
+                    )
+                    val seasonEpisodes = if (filterEnabled) filterEpisodes(allEpisodes, query) else allEpisodes
+                    if (seasonEpisodes.isEmpty()) {
+                        Text(
+                            stringResource(Res.string.episode_filter_empty),
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
                         )
                     }
-                    val seasonEpisodes = groupedEpisodes.getValue(seasonForContent)
                     if (episodeCardStyle == MetaEpisodeCardStyle.Horizontal) {
                         EpisodeHorizontalRow(
                             episodes = seasonEpisodes,
@@ -285,6 +304,8 @@ internal fun DetailSeriesListHeader(
     onSeasonSelect: (Int) -> Unit,
     onSeasonLongPress: ((Int) -> Unit)?,
     modifier: Modifier = Modifier,
+    episodeQuery: String = "",
+    onEpisodeQueryChange: (String) -> Unit = {},
 ) {
     BoxWithConstraints(modifier = modifier.fillMaxWidth()) {
         val sizing = seriesContentSizing(maxWidth.value)
@@ -299,17 +320,89 @@ internal fun DetailSeriesListHeader(
                 onSelect = onSeasonSelect,
                 onLongPress = onSeasonLongPress,
             )
-            if (seasons.size == 1) {
-                DetailSectionTitle(
-                    title = if (meta.type != "series" && currentSeason <= 0) {
-                        stringResource(Res.string.details_videos)
-                    } else {
-                        currentSeason.label()
-                    },
-                )
-            }
+            val showFilter = episodeFilterEnabled(meta, groupedEpisodes[currentSeason].orEmpty())
+            EpisodeFilterHeading(
+                meta = meta,
+                season = currentSeason,
+                showHeading = seasons.size == 1 || showFilter,
+                showFilter = showFilter,
+                query = episodeQuery,
+                onQueryChange = onEpisodeQueryChange,
+            )
         }
     }
+}
+
+internal fun episodeFilterEnabled(meta: MetaDetails, episodes: List<MetaVideo>): Boolean =
+    episodes.isNotEmpty() && (isAnimeVideoId(meta.id) || meta.genres.any { it.equals("Anime", true) } || episodes.size >= 30)
+
+internal fun filterEpisodes(episodes: List<MetaVideo>, input: String): List<MetaVideo> {
+    val query = input.trim()
+    if (query.isEmpty()) return episodes
+    val number = query.toIntOrNull()
+    return episodes.filter { episode ->
+        if (number != null) episode.episode == number else episode.title.contains(query, ignoreCase = true)
+    }
+}
+
+@Composable
+private fun EpisodeFilterHeading(
+    meta: MetaDetails,
+    season: Int,
+    showHeading: Boolean,
+    showFilter: Boolean,
+    query: String,
+    onQueryChange: (String) -> Unit,
+) {
+    if (!showHeading) return
+    Row(
+        modifier = Modifier.fillMaxWidth(),
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Box(Modifier.weight(1f)) {
+            DetailSectionTitle(
+                title = if (meta.type != "series" && season <= 0) {
+                    stringResource(Res.string.details_videos)
+                } else season.label(),
+            )
+        }
+        if (showFilter) {
+            EpisodeFilterPill(query, onQueryChange, Modifier.widthIn(max = 300.dp).fillMaxWidth(0.64f))
+        }
+    }
+}
+
+@Composable
+private fun EpisodeFilterPill(value: String, onValueChange: (String) -> Unit, modifier: Modifier) {
+    var focused by remember { mutableStateOf(false) }
+    val shape = RoundedCornerShape(50)
+    val placeholder = stringResource(Res.string.episode_filter_label)
+    BasicTextField(
+        value = value,
+        onValueChange = onValueChange,
+        singleLine = true,
+        textStyle = TextStyle(color = Color.White, fontSize = 14.sp),
+        cursorBrush = SolidColor(Color.White),
+        modifier = modifier.onFocusChanged { focused = it.isFocused }.semantics { contentDescription = placeholder },
+        decorationBox = { input ->
+            Row(
+                Modifier.fillMaxWidth().clip(shape)
+                    .background(Color.White.copy(alpha = if (focused) 0.16f else 0.08f))
+                    .border(1.dp, if (focused) Color.White else Color.Transparent, shape)
+                    .height(48.dp).padding(horizontal = 12.dp),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+            ) {
+                Icon(Icons.Rounded.Search, null, tint = Color.White.copy(alpha = 0.6f), modifier = Modifier.size(18.dp))
+                Box(Modifier.weight(1f)) {
+                    if (value.isEmpty()) Text(placeholder, color = Color.White.copy(alpha = 0.55f), fontSize = 14.sp,
+                        maxLines = 1, overflow = TextOverflow.Ellipsis)
+                    input()
+                }
+            }
+        },
+    )
 }
 
 @Composable

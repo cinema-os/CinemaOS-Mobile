@@ -60,4 +60,6 @@
     <string name="calendar_my_shows_shortcut">My shows calendar</string>
     <string name="calendar_my_shows_show_in_navigation">Show My shows calendar in navigation</string>
     <string name="calendar_my_shows_empty">None of your shows air this month.</string>
+    <string name="episode_filter_label">Filter episodes by number or title</string>
+    <string name="episode_filter_empty">No episodes match your filter.</string>
 </resources>
