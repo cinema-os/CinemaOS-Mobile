@@ -55,4 +55,9 @@
     <string name="providers_empty_message">Try the other tab or a different sort.</string>
     <string name="providers_load_failed">Couldn't load titles from %1$s</string>
     <string name="discover_calendar_my_shows">My shows</string>
+    <string name="calendar_mode_all">All</string>
+    <string name="calendar_mode_my_shows">My shows</string>
+    <string name="calendar_my_shows_shortcut">My shows calendar</string>
+    <string name="calendar_my_shows_show_in_navigation">Show My shows calendar in navigation</string>
+    <string name="calendar_my_shows_empty">None of your shows air this month.</string>
 </resources>

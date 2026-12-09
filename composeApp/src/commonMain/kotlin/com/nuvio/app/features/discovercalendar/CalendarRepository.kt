@@ -10,6 +10,7 @@ import com.nuvio.app.features.tmdb.TmdbSettingsRepository
 import com.nuvio.app.features.tmdb.buildTmdbUrl
 import com.nuvio.app.features.tmdb.normalizeTmdbLanguage
 import com.nuvio.app.features.watchprogress.WatchProgressEntry
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.async
 import kotlinx.coroutines.awaitAll
@@ -54,7 +55,6 @@ private const val TMDB_IMAGE_BASE = "https://image.tmdb.org/t/p"
 private const val FETCH_CONCURRENCY = 4
 private const val MAX_DISCOVER_SHOWS = 40
 private const val DISCOVER_PAGES = 2
-private const val MAX_CONTINUE_WATCHING_SERIES = 60
 private val SERIES_TYPES = setOf("series", "show", "tv", "tvshow", "anime")
 
 internal fun libraryCalendarSources(items: List<LibraryItem>): List<CalendarSource> =
@@ -78,7 +78,6 @@ internal fun continueWatchingCalendarSources(entries: List<WatchProgressEntry>):
         .filter { it.parentMetaType.trim().lowercase() in SERIES_TYPES }
         .sortedByDescending { it.lastUpdatedEpochMs }
         .distinctBy { it.parentMetaId }
-        .take(MAX_CONTINUE_WATCHING_SERIES)
         .map { entry ->
             CalendarSource(
                 id = entry.parentMetaId,
@@ -118,22 +117,22 @@ object CalendarRepository {
         }
     }
 
-    internal fun cachedMonth(month: CalendarMonth, sources: List<CalendarSource>): List<CalendarEntry>? =
-        monthCache[monthCacheKey(month, sources)]
+    internal suspend fun cachedMonth(month: CalendarMonth, sources: List<CalendarSource>, myShows: Boolean): List<CalendarEntry>? =
+        mutex.withLock { monthCache[monthCacheKey(month, sources) + ":$myShows"] }
 
-    internal suspend fun loadMonth(month: CalendarMonth, sources: List<CalendarSource>): List<CalendarEntry> {
-        val cacheKey = monthCacheKey(month, sources)
+    internal suspend fun loadMonth(month: CalendarMonth, sources: List<CalendarSource>, myShows: Boolean = false): List<CalendarEntry> {
+        val cacheKey = monthCacheKey(month, sources) + ":$myShows"
         mutex.withLock { monthCache[cacheKey]?.let { return it } }
         val apiKey = TmdbSettingsRepository.effectiveApiKey()
         val language = normalizeTmdbLanguage(TmdbSettingsRepository.snapshot().language)
         val semaphore = Semaphore(FETCH_CONCURRENCY)
         val entries = withContext(Dispatchers.Default) {
             coroutineScope {
-                val discoverDeferred = async {
+                val discoverDeferred = if (!myShows) async {
                     runCatching { discoverMonth(month, apiKey, language) }
                         .onFailure { log.w(it) { "Calendar discover failed for ${month.key}" } }
-                }
-                val userResults = sources.distinctBy { it.key }.map { source ->
+                } else null
+                val userResults = sources.filter { !myShows || !it.isMovie }.distinctBy { it.key }.map { source ->
                     async {
                         semaphore.withPermit {
                             runCatching {
@@ -144,14 +143,17 @@ object CalendarRepository {
                                     showEntries(source, month, apiKey, language)
                                 }
                                 Triple(source.isMovie, tmdbId, list.map { it.copy(fromUserList = true) })
-                            }.onFailure { log.w(it) { "Calendar lookup failed for ${source.key}" } }
+                            }.onFailure {
+                                if (it is CancellationException) throw it
+                                log.w(it) { "Calendar lookup failed for ${source.key}" }
+                            }
                                 .getOrNull()
                         }
                     }
                 }.awaitAll().filterNotNull()
                 val userEntries = userResults.flatMap { it.third }
                 val ownedTmdb = userResults.mapNotNull { (isMovie, id, _) -> id?.let { isMovie to it } }.toSet()
-                val discoverResult = discoverDeferred.await()
+                val discoverResult = discoverDeferred?.await() ?: return@coroutineScope userEntries
                 val discovered = discoverResult.getOrNull()
                 if (discovered == null && userEntries.isEmpty()) throw discoverResult.exceptionOrNull()
                     ?: IllegalStateException("Calendar discover failed")

@@ -75,7 +75,7 @@ data class MovieCollectionRoute(
 
 /** CinemaOS: TMDB month calendar of episodes and releases for the user's shows (opened from Library). */
 @Serializable
-data class DiscoverCalendarRoute(override val title: String = "") : AppRoute
+data class DiscoverCalendarRoute(override val title: String = "", val openMyShows: Boolean = false) : AppRoute
 
 /** CinemaOS: titles available on one streaming service (opened from the Home "Providers" row). */
 @Serializable

@@ -204,6 +204,7 @@ internal fun DiscoverCalendarDestination(
         onBack = onBack,
         onOpenMeta = rememberOpenMeta(navController),
         modifier = Modifier.fillMaxSize(),
+        openMyShows = route.openMyShows,
     )
 }
 

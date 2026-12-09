@@ -9,6 +9,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.nuvio.app.core.ui.floatingNavigationGlowSupported
 import com.nuvio.app.core.ui.labelRes
 import com.nuvio.app.isIos
+import nuvio.composeapp.generated.resources.calendar_my_shows_show_in_navigation
 import nuvio.composeapp.generated.resources.Res
 import nuvio.composeapp.generated.resources.collections_header
 import nuvio.composeapp.generated.resources.compose_settings_page_continue_watching
@@ -107,6 +108,18 @@ internal fun LazyListScope.layoutSettingsContent(
                     onClick = onMetaScreenClick,
                 )
             }
+        }
+    }
+    item {
+        ThemeSettingsRepository.ensureLoaded()
+        val showMyShowsCalendar by ThemeSettingsRepository.showMyShowsCalendar.collectAsStateWithLifecycle()
+        SettingsGroup(isTablet = isTablet) {
+            SettingsSwitchRow(
+                title = stringResource(Res.string.calendar_my_shows_show_in_navigation),
+                checked = showMyShowsCalendar,
+                isTablet = isTablet,
+                onCheckedChange = ThemeSettingsRepository::setShowMyShowsCalendar,
+            )
         }
     }
     if (!isIos || liquidGlassNativeTabBarSupported) {

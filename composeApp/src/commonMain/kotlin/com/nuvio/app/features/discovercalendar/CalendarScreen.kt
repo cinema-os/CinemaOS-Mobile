@@ -67,10 +67,13 @@ import com.nuvio.app.core.ui.nuvioSafeBottomPadding
 import com.nuvio.app.features.home.MetaPreview
 import com.nuvio.app.features.home.components.HomeEmptyStateCard
 import com.nuvio.app.features.library.LibraryRepository
+import com.nuvio.app.features.settings.ThemeSettingsRepository
+import kotlinx.coroutines.CancellationException
 import com.nuvio.app.features.watchprogress.CurrentDateProvider
 import com.nuvio.app.features.watchprogress.WatchProgressRepository
 import kotlinx.coroutines.launch
 import nuvio.composeapp.generated.resources.Res
+import nuvio.composeapp.generated.resources.calendar_mode_all
 import nuvio.composeapp.generated.resources.action_retry
 import nuvio.composeapp.generated.resources.discover_calendar_day_header
 import nuvio.composeapp.generated.resources.discover_calendar_empty_sources
@@ -140,6 +143,7 @@ fun CalendarScreen(
     onBack: () -> Unit,
     onOpenMeta: (MetaPreview) -> Unit,
     modifier: Modifier = Modifier,
+    openMyShows: Boolean = false,
 ) {
     val today = remember { CurrentDateProvider.todayIsoDate() }
     val todayMonth = remember(today) { CalendarMonth.fromIso(today) ?: CalendarMonth(2026, 1) }
@@ -147,7 +151,13 @@ fun CalendarScreen(
     val month = CalendarMonth.fromIso("$monthKey-01") ?: todayMonth
     var selectedDate by rememberSaveable { mutableStateOf<String?>(today) }
     var listView by rememberSaveable { mutableStateOf(false) }
-    var myShowsOnly by rememberSaveable { mutableStateOf(false) }
+    val savedMode by ThemeSettingsRepository.calendarMyShows.collectAsStateWithLifecycle()
+    var selectedMode by rememberSaveable(openMyShows) { mutableStateOf<Boolean?>(if (openMyShows) true else null) }
+    val myShowsOnly = selectedMode ?: savedMode
+    LaunchedEffect(openMyShows) {
+        ThemeSettingsRepository.ensureLoaded()
+        if (openMyShows) ThemeSettingsRepository.setCalendarMyShows(true)
+    }
     var reloadToken by remember { mutableIntStateOf(0) }
     val scope = rememberCoroutineScope()
 
@@ -163,18 +173,23 @@ fun CalendarScreen(
         (libraryCalendarSources(libraryState.items) + continueWatchingCalendarSources(progressState.entries))
             .distinctBy { it.key }
     }
-    val sourcesSignature = remember(sources) { sources.map { it.key }.sorted().joinToString(",") }
+
 
     var uiState by remember { mutableStateOf<CalendarUiState>(CalendarUiState.Loading) }
-    LaunchedEffect(month.key, sourcesSignature, reloadToken) {
-        val cached = CalendarRepository.cachedMonth(month, sources)
+    LaunchedEffect(month.key, sources, reloadToken, myShowsOnly) {
+        val cached = CalendarRepository.cachedMonth(month, sources, myShowsOnly)
         if (cached != null) {
             uiState = CalendarUiState.Loaded(cached)
             return@LaunchedEffect
         }
         uiState = CalendarUiState.Loading
-        uiState = runCatching { CalendarRepository.loadMonth(month, sources) }
-            .fold(onSuccess = { CalendarUiState.Loaded(it) }, onFailure = { CalendarUiState.Error })
+        uiState = try {
+            CalendarUiState.Loaded(CalendarRepository.loadMonth(month, sources, myShowsOnly))
+        } catch (error: CancellationException) {
+            throw error
+        } catch (_: Exception) {
+            CalendarUiState.Error
+        }
     }
 
     val allEntries = (uiState as? CalendarUiState.Loaded)?.entries.orEmpty()
@@ -201,7 +216,11 @@ fun CalendarScreen(
             isCurrentMonth = month == todayMonth,
             listView = listView,
             myShowsOnly = myShowsOnly,
-            onToggleMyShows = { myShowsOnly = !myShowsOnly },
+            onToggleMyShows = {
+                val next = !myShowsOnly
+                selectedMode = next
+                ThemeSettingsRepository.setCalendarMyShows(next)
+            },
             onPrev = { changeMonth(-1) },
             onNext = { changeMonth(1) },
             onToday = {
@@ -433,7 +452,7 @@ private fun CalendarHeader(
                 onClick = onToggleView,
             )
             HeaderPill(
-                text = stringResource(Res.string.discover_calendar_my_shows),
+                text = stringResource(if (myShowsOnly) Res.string.discover_calendar_my_shows else Res.string.calendar_mode_all),
                 icon = null,
                 selected = myShowsOnly,
                 onClick = onToggleMyShows,

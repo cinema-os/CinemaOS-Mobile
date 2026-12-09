@@ -11,6 +11,7 @@ import androidx.compose.foundation.layout.statusBars
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Home
+import androidx.compose.material.icons.rounded.CalendarMonth
 import androidx.compose.material3.Scaffold
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
@@ -38,6 +39,7 @@ import com.nuvio.app.features.settings.NavBarStyle
 import com.nuvio.app.features.settings.ThemeSettingsRepository
 import dev.chrisbanes.haze.hazeSource
 import dev.chrisbanes.haze.rememberHazeState
+import nuvio.composeapp.generated.resources.calendar_my_shows_shortcut
 import nuvio.composeapp.generated.resources.Res
 import nuvio.composeapp.generated.resources.compose_nav_anime
 import nuvio.composeapp.generated.resources.compose_nav_home
@@ -74,8 +76,9 @@ internal fun MainTabsDestination(
     BoxWithConstraints(modifier = Modifier.fillMaxSize()) {
         val isTabletLayout = useTabletFloatingTabBar || maxWidth >= 768.dp
         val tabActions = remember(actions, isTabletLayout) { actions(isTabletLayout) }
+        val showMyShowsCalendar by ThemeSettingsRepository.showMyShowsCalendar.collectAsStateWithLifecycle()
         val hiddenPages by ThemeSettingsRepository.hiddenNavigationPages.collectAsStateWithLifecycle()
-        val useNativeBottomTabs = hiddenPages.isEmpty() && if (useNativeNavigation) {
+        val useNativeBottomTabs = !showMyShowsCalendar && hiddenPages.isEmpty() && if (useNativeNavigation) {
             useNativeTabBar
         } else {
             liquidGlassNativeTabBarSupported && liquidGlassNativeTabBarEnabled && initialHomeReady
@@ -157,7 +160,15 @@ internal fun MainTabsDestination(
                         modifier = Modifier.align(Alignment.BottomCenter).widthIn(max = 500.dp),
                         scrollState = navBarScrollState,
                         hazeState = navBarHazeState,
-                        items = floatingNavigationItems,
+                        items = if (showMyShowsCalendar) {
+                            val calendarItem = FloatingNavigationItem(
+                                label = stringResource(Res.string.calendar_my_shows_shortcut),
+                                selected = false,
+                                icon = Icons.Rounded.CalendarMonth,
+                                onClick = tabActions.onMyShowsCalendarClick,
+                            )
+                            floatingNavigationItems.dropLast(1) + calendarItem + floatingNavigationItems.takeLast(1)
+                        } else floatingNavigationItems,
                         glowEnabled = navBarGlowEnabled,
                     )
                 }

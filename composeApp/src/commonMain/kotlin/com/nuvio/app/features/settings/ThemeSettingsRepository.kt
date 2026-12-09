@@ -40,6 +40,9 @@ object ThemeSettingsRepository {
     private val _navBarStyle = MutableStateFlow(NavBarStyle.ADAPTIVE)
     val navBarStyle: StateFlow<NavBarStyle> = _navBarStyle.asStateFlow()
 
+    private val _calendarMyShows = MutableStateFlow(false)
+    val calendarMyShows: StateFlow<Boolean> = _calendarMyShows.asStateFlow()
+
     private val _navBarGlowEnabled = MutableStateFlow(true)
     val navBarGlowEnabled: StateFlow<Boolean> = _navBarGlowEnabled.asStateFlow()
 
@@ -70,6 +73,8 @@ object ThemeSettingsRepository {
         NativeTabBridge.publishAccentColor(ThemeColors.CinemaOs.nativeAccentHex)
         NativeTabBridge.publishLiquidGlassEnabled(false)
         _selectedAppLanguage.value = AppLanguage.DEVICE
+        _calendarMyShows.value = false
+        _showMyShowsCalendar.value = false
         _navBarGlowEnabled.value = true
         _hiddenNavigationPages.value = emptySet()
         _navBarStyle.value = NavBarStyle.ADAPTIVE
@@ -98,6 +103,8 @@ object ThemeSettingsRepository {
         ThemeSettingsStorage.applySelectedAppLanguage(appLanguage.code)
         _selectedAppLanguage.value = appLanguage
         _hiddenNavigationPages.value = parseHiddenNavigationPages(ThemeSettingsStorage.loadHiddenNavigationPages())
+        _calendarMyShows.value = ThemeSettingsStorage.loadCalendarMyShows() ?: false
+        _showMyShowsCalendar.value = ThemeSettingsStorage.loadShowMyShowsCalendar() ?: false
         _navBarGlowEnabled.value = ThemeSettingsStorage.loadNavBarGlowEnabled() ?: true
         _navBarStyle.value = NavBarStyle.fromKey(ThemeSettingsStorage.loadNavBarStyle())
     }
@@ -151,6 +158,23 @@ object ThemeSettingsRepository {
         if (_navBarStyle.value == style) return
         _navBarStyle.value = style
         ThemeSettingsStorage.saveNavBarStyle(style.key)
+    }
+
+    private val _showMyShowsCalendar = MutableStateFlow(false)
+    val showMyShowsCalendar: StateFlow<Boolean> = _showMyShowsCalendar.asStateFlow()
+
+    fun setCalendarMyShows(enabled: Boolean) {
+        ensureLoaded()
+        if (_calendarMyShows.value == enabled) return
+        _calendarMyShows.value = enabled
+        ThemeSettingsStorage.saveCalendarMyShows(enabled)
+    }
+
+    fun setShowMyShowsCalendar(enabled: Boolean) {
+        ensureLoaded()
+        if (_showMyShowsCalendar.value == enabled) return
+        _showMyShowsCalendar.value = enabled
+        ThemeSettingsStorage.saveShowMyShowsCalendar(enabled)
     }
 
     fun setNavBarGlowEnabled(enabled: Boolean) {
