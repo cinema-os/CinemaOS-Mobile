@@ -70,6 +70,7 @@ fun <T> NuvioShelfSection(
     itemSpacing: Dp = 10.dp,
     onViewAllClick: (() -> Unit)? = null,
     viewAllPillSize: NuvioViewAllPillSize = NuvioViewAllPillSize.Default,
+    titleIcon: androidx.compose.ui.graphics.painter.Painter? = null,
     key: ((T) -> Any)? = null,
     animatePlacement: Boolean = false,
     state: LazyListState = rememberLazyListState(),
@@ -91,6 +92,7 @@ fun <T> NuvioShelfSection(
                 modifier = Modifier.padding(horizontal = headerHorizontalPadding),
                 onViewAllClick = onViewAllClick,
                 viewAllPillSize = viewAllPillSize,
+                titleIcon = titleIcon,
             )
         }
         LazyRow(
@@ -281,6 +283,7 @@ private fun NuvioShelfSectionHeader(
     modifier: Modifier = Modifier,
     onViewAllClick: (() -> Unit)? = null,
     viewAllPillSize: NuvioViewAllPillSize = NuvioViewAllPillSize.Default,
+    titleIcon: androidx.compose.ui.graphics.painter.Painter? = null,
 ) {
     val tokens = MaterialTheme.nuvio
     Column(
@@ -297,6 +300,14 @@ private fun NuvioShelfSectionHeader(
                     .height(16.dp)
                     .background(MaterialTheme.colorScheme.primary, RoundedCornerShape(2.dp)),
             )
+            if (titleIcon != null) {
+                androidx.compose.material3.Icon(
+                    painter = titleIcon,
+                    contentDescription = null,
+                    tint = MaterialTheme.colorScheme.primary,
+                    modifier = Modifier.size(18.dp),
+                )
+            }
             Text(
                 text = title,
                 modifier = Modifier.weight(1f),

@@ -26,7 +26,6 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.KeyboardArrowDown
 import androidx.compose.material.icons.rounded.KeyboardArrowUp
-import androidx.compose.material.icons.rounded.Tv
 import androidx.compose.material3.Icon
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
@@ -112,7 +111,26 @@ import nuvio.composeapp.generated.resources.sports_row_networks
 import nuvio.composeapp.generated.resources.sports_row_replays
 import nuvio.composeapp.generated.resources.sports_row_upcoming
 import org.jetbrains.compose.resources.StringResource
+import org.jetbrains.compose.resources.painterResource
 import org.jetbrains.compose.resources.stringResource
+import nuvio.composeapp.generated.resources.ic_sport_american_football
+import nuvio.composeapp.generated.resources.ic_sport_baseball
+import nuvio.composeapp.generated.resources.ic_sport_basketball
+import nuvio.composeapp.generated.resources.ic_sport_college
+import nuvio.composeapp.generated.resources.ic_sport_cricket
+import nuvio.composeapp.generated.resources.ic_sport_darts
+import nuvio.composeapp.generated.resources.ic_sport_golf
+import nuvio.composeapp.generated.resources.ic_sport_hockey
+import nuvio.composeapp.generated.resources.ic_sport_mma
+import nuvio.composeapp.generated.resources.ic_sport_motorsport
+import nuvio.composeapp.generated.resources.ic_sport_other
+import nuvio.composeapp.generated.resources.ic_sport_rugby
+import nuvio.composeapp.generated.resources.ic_sport_soccer
+import nuvio.composeapp.generated.resources.ic_sport_tennis
+import nuvio.composeapp.generated.resources.ic_sports_live
+import nuvio.composeapp.generated.resources.ic_sports_replay
+import nuvio.composeapp.generated.resources.ic_sports_tv
+import nuvio.composeapp.generated.resources.ic_sports_upcoming
 
 private const val SPORTS_ROW_PREVIEW_ITEMS = 20
 private const val SPORTS_LIVE_REFRESH_MS = 60_000L
@@ -519,6 +537,27 @@ private fun SportsRowSection(
     onPosterLongClick: ((MetaPreview) -> Unit)?,
 ) {
     val posterCardStyle = rememberPosterCardStyleUiState()
+    val titleIcon = when {
+        row.spec.key == "live" -> painterResource(Res.drawable.ic_sports_live)
+        row.spec.key == "upcoming" -> painterResource(Res.drawable.ic_sports_upcoming)
+        row.spec.key == "networks" -> painterResource(Res.drawable.ic_sports_tv)
+        row.spec.key.startsWith("replays_") -> painterResource(Res.drawable.ic_sports_replay)
+        row.spec.key == "sport_football" -> painterResource(Res.drawable.ic_sport_soccer)
+        row.spec.key == "sport_cricket" -> painterResource(Res.drawable.ic_sport_cricket)
+        row.spec.key == "sport_basketball" -> painterResource(Res.drawable.ic_sport_basketball)
+        row.spec.key == "sport_motorsport" -> painterResource(Res.drawable.ic_sport_motorsport)
+        row.spec.key == "sport_tennis" -> painterResource(Res.drawable.ic_sport_tennis)
+        row.spec.key == "sport_american_football" -> painterResource(Res.drawable.ic_sport_american_football)
+        row.spec.key == "sport_hockey" -> painterResource(Res.drawable.ic_sport_hockey)
+        row.spec.key == "sport_baseball" -> painterResource(Res.drawable.ic_sport_baseball)
+        row.spec.key == "sport_mma" -> painterResource(Res.drawable.ic_sport_mma)
+        row.spec.key == "sport_rugby" -> painterResource(Res.drawable.ic_sport_rugby)
+        row.spec.key == "sport_golf" -> painterResource(Res.drawable.ic_sport_golf)
+        row.spec.key == "sport_darts" -> painterResource(Res.drawable.ic_sport_darts)
+        row.spec.key == "sport_college" -> painterResource(Res.drawable.ic_sport_college)
+        row.spec.key == "sport_other" -> painterResource(Res.drawable.ic_sport_other)
+        else -> null
+    }
     NuvioShelfSection(
         title = row.spec.title,
         entries = row.items,
@@ -527,6 +566,7 @@ private fun SportsRowSection(
         rowContentPadding = PaddingValues(horizontal = sectionPadding),
         onViewAllClick = onViewAllClick,
         viewAllPillSize = NuvioViewAllPillSize.Compact,
+        titleIcon = titleIcon,
         key = { item -> item.stableKey() },
     ) { item ->
         val isLive = item.isLiveEvent(inLiveRow = row.spec.isLive)
@@ -650,7 +690,7 @@ private fun SportFilterChips(
                     label = labels[filter].orEmpty(),
                     isSelected = filter == selected,
                     onClick = { onSelected(filter) },
-                    icon = if (filter == SportFilter.LiveTv) Icons.Rounded.Tv else null,
+                    icon = filter.iconPainter(),
                 )
             }
             toggle()
@@ -669,7 +709,7 @@ private fun SportFilterChips(
                     label = labels[filter].orEmpty(),
                     isSelected = filter == selected,
                     onClick = { onSelected(filter) },
-                    icon = if (filter == SportFilter.LiveTv) Icons.Rounded.Tv else null,
+                    icon = filter.iconPainter(),
                 )
             }
             toggle()
@@ -682,7 +722,7 @@ private fun SportChip(
     label: String,
     isSelected: Boolean,
     onClick: () -> Unit,
-    icon: androidx.compose.ui.graphics.vector.ImageVector? = null,
+    icon: androidx.compose.ui.graphics.painter.Painter? = null,
 ) {
     val containerColor by animateColorAsState(
         targetValue = if (isSelected) {
@@ -721,7 +761,7 @@ private fun SportChip(
             )
             if (icon != null) {
                 Icon(
-                    imageVector = icon,
+                    painter = icon,
                     contentDescription = null,
                     tint = contentColor,
                     modifier = Modifier.size(18.dp),
@@ -729,6 +769,26 @@ private fun SportChip(
             }
         }
     }
+}
+
+@Composable
+private fun SportFilter.iconPainter(): androidx.compose.ui.graphics.painter.Painter? = when (this) {
+    SportFilter.LiveTv -> painterResource(Res.drawable.ic_sports_tv)
+    SportFilter.All -> null
+    SportFilter.Football -> painterResource(Res.drawable.ic_sport_soccer)
+    SportFilter.Cricket -> painterResource(Res.drawable.ic_sport_cricket)
+    SportFilter.Basketball -> painterResource(Res.drawable.ic_sport_basketball)
+    SportFilter.Motorsport -> painterResource(Res.drawable.ic_sport_motorsport)
+    SportFilter.Tennis -> painterResource(Res.drawable.ic_sport_tennis)
+    SportFilter.AmericanFootball -> painterResource(Res.drawable.ic_sport_american_football)
+    SportFilter.Hockey -> painterResource(Res.drawable.ic_sport_hockey)
+    SportFilter.Baseball -> painterResource(Res.drawable.ic_sport_baseball)
+    SportFilter.Mma -> painterResource(Res.drawable.ic_sport_mma)
+    SportFilter.Rugby -> painterResource(Res.drawable.ic_sport_rugby)
+    SportFilter.Golf -> painterResource(Res.drawable.ic_sport_golf)
+    SportFilter.Darts -> painterResource(Res.drawable.ic_sport_darts)
+    SportFilter.College -> painterResource(Res.drawable.ic_sport_college)
+    SportFilter.Other -> painterResource(Res.drawable.ic_sport_other)
 }
 
 private fun AddonCatalog.supportsSearchExtra(): Boolean =
