@@ -26,6 +26,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.KeyboardArrowDown
 import androidx.compose.material.icons.rounded.KeyboardArrowUp
+import androidx.compose.material.icons.rounded.Tv
 import androidx.compose.material3.Icon
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
@@ -649,6 +650,7 @@ private fun SportFilterChips(
                     label = labels[filter].orEmpty(),
                     isSelected = filter == selected,
                     onClick = { onSelected(filter) },
+                    icon = if (filter == SportFilter.LiveTv) Icons.Rounded.Tv else null,
                 )
             }
             toggle()
@@ -667,6 +669,7 @@ private fun SportFilterChips(
                     label = labels[filter].orEmpty(),
                     isSelected = filter == selected,
                     onClick = { onSelected(filter) },
+                    icon = if (filter == SportFilter.LiveTv) Icons.Rounded.Tv else null,
                 )
             }
             toggle()
