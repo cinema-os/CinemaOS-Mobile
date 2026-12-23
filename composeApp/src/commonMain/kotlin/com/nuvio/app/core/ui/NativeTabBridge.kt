@@ -25,6 +25,7 @@ internal enum class NativeNavigationTab {
     Anime,
     Sports,
     Search,
+    Browse,
     Library,
     Settings,
     ;

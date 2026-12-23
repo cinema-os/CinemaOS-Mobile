@@ -35,6 +35,9 @@ import kotlinx.coroutines.launch
 import nuvio.composeapp.generated.resources.Res
 import nuvio.composeapp.generated.resources.cd_selected
 import nuvio.composeapp.generated.resources.settings_appearance_amoled_black
+import nuvio.composeapp.generated.resources.settings_appearance_website_style
+import nuvio.composeapp.generated.resources.settings_appearance_website_style_description
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import nuvio.composeapp.generated.resources.settings_appearance_amoled_description
 import nuvio.composeapp.generated.resources.settings_appearance_app_icon
 import nuvio.composeapp.generated.resources.settings_appearance_app_language
@@ -87,6 +90,15 @@ internal fun LazyListScope.appearanceSettingsContent(
                     checked = amoledEnabled,
                     isTablet = isTablet,
                     onCheckedChange = onAmoledToggle,
+                )
+                SettingsGroupDivider(isTablet = isTablet)
+                val websiteStyleUi by ThemeSettingsRepository.websiteStyleUi.collectAsStateWithLifecycle()
+                SettingsSwitchRow(
+                    title = stringResource(Res.string.settings_appearance_website_style),
+                    description = stringResource(Res.string.settings_appearance_website_style_description),
+                    checked = websiteStyleUi,
+                    isTablet = isTablet,
+                    onCheckedChange = ThemeSettingsRepository::setWebsiteStyleUi,
                 )
                 SettingsGroupDivider(isTablet = isTablet)
                 SettingsNavigationRow(

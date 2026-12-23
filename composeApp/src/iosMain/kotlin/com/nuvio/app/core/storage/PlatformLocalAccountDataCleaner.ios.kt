@@ -34,6 +34,7 @@ internal actual object PlatformLocalAccountDataCleaner {
         "calendar_view_mode",
         "selected_theme",
         "amoled_enabled",
+        "website_style_ui",
         "show_loading_overlay",
         "preferred_audio_language",
         "secondary_preferred_audio_language",

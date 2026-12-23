@@ -428,6 +428,7 @@ internal fun MainAppContent(
             AppScreenTab.Home -> homeScrollToTopRequests.tryEmit(Unit)
             AppScreenTab.Anime -> Unit
             AppScreenTab.Sports -> Unit
+            AppScreenTab.Browse -> Unit
             AppScreenTab.Search -> {
                 searchFocusRequestCount++
                 searchScrollToTopRequests.tryEmit(Unit)
@@ -1506,6 +1507,7 @@ internal fun MainAppContent(
                                 onMyShowsCalendarClick = { navController.navigate(CalendarRoute(calendarTitle)) },
                                 onCalendarClick = { navController.navigate(CalendarRoute(calendarTitle)) },
                                 onMusicClick = { navController.navigate(MusicRoute) },
+                                onSelectTab = ::activateTab,
                                 onContinueWatchingClick = onContinueWatchingClick,
                                 onContinueWatchingLongPress = onContinueWatchingLongPress,
                                 onSwitchProfile = onSwitchProfile,

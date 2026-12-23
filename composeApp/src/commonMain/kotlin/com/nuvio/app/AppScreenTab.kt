@@ -7,6 +7,7 @@ enum class AppScreenTab {
     Anime,
     Sports,
     Search,
+    Browse,
     Library,
     Settings,
     ;
@@ -22,6 +23,7 @@ internal fun AppScreenTab.toNativeNavigationTab(): NativeNavigationTab = when (t
     AppScreenTab.Anime -> NativeNavigationTab.Anime
     AppScreenTab.Sports -> NativeNavigationTab.Sports
     AppScreenTab.Search -> NativeNavigationTab.Search
+    AppScreenTab.Browse -> NativeNavigationTab.Browse
     AppScreenTab.Library -> NativeNavigationTab.Library
     AppScreenTab.Settings -> NativeNavigationTab.Settings
 }
@@ -31,6 +33,7 @@ internal fun NativeNavigationTab.toAppScreenTab(): AppScreenTab = when (this) {
     NativeNavigationTab.Anime -> AppScreenTab.Anime
     NativeNavigationTab.Sports -> AppScreenTab.Sports
     NativeNavigationTab.Search -> AppScreenTab.Search
+    NativeNavigationTab.Browse -> AppScreenTab.Browse
     NativeNavigationTab.Library -> AppScreenTab.Library
     NativeNavigationTab.Settings -> AppScreenTab.Settings
 }

@@ -42,6 +42,7 @@ import dev.chrisbanes.haze.rememberHazeState
 import nuvio.composeapp.generated.resources.calendar_my_shows_shortcut
 import nuvio.composeapp.generated.resources.Res
 import nuvio.composeapp.generated.resources.compose_nav_anime
+import nuvio.composeapp.generated.resources.compose_nav_browse
 import nuvio.composeapp.generated.resources.compose_nav_home
 import nuvio.composeapp.generated.resources.compose_nav_library
 import nuvio.composeapp.generated.resources.compose_nav_profile
@@ -94,22 +95,23 @@ internal fun MainTabsDestination(
         val libraryLabel = stringResource(Res.string.compose_nav_library)
         val animeLabel = stringResource(Res.string.compose_nav_anime)
         val sportsLabel = stringResource(Res.string.compose_nav_sports)
+        val browseLabel = stringResource(Res.string.compose_nav_browse)
         val profileLabel = stringResource(Res.string.compose_nav_profile)
         // Rebuilt only when the selected tab, hidden pages, labels or the tab callback change, so
         // unrelated recompositions of this screen do not hand the dock a fresh list of new lambdas.
         val currentOnTabSelected by rememberUpdatedState(onTabSelected)
         val floatingNavigationItems = remember(
-            selectedTab, hiddenPages, homeLabel, searchLabel, libraryLabel, animeLabel, sportsLabel, profileLabel,
+            selectedTab, hiddenPages, homeLabel, searchLabel, libraryLabel, animeLabel, sportsLabel, browseLabel, profileLabel,
         ) {
             val navigationOrder = listOf(
-                AppScreenTab.Home, AppScreenTab.Search, AppScreenTab.Library,
+                AppScreenTab.Home, AppScreenTab.Search, AppScreenTab.Browse, AppScreenTab.Library,
                 AppScreenTab.Anime, AppScreenTab.Sports, AppScreenTab.Settings,
             )
             val kinds = listOf(
-                DockIconKind.Home, DockIconKind.Search, DockIconKind.Library,
+                DockIconKind.Home, DockIconKind.Search, DockIconKind.Browse, DockIconKind.Library,
                 DockIconKind.Anime, DockIconKind.Sports, DockIconKind.Profile,
             )
-            val labels = listOf(homeLabel, searchLabel, libraryLabel, animeLabel, sportsLabel, profileLabel)
+            val labels = listOf(homeLabel, searchLabel, browseLabel, libraryLabel, animeLabel, sportsLabel, profileLabel)
             navigationOrder.indices
                 .filter { navigationOrder[it].name !in hiddenPages }
                 .map { index ->

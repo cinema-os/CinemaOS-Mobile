@@ -27,6 +27,8 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -140,13 +142,17 @@ fun NuvioPosterCard(
 ) {
     val posterCardStyle = rememberPosterCardStyleUiState()
     val tokens = MaterialTheme.nuvio
-    val cardWidth = shape.cardWidth(basePosterWidthDp = posterCardStyle.widthDp)
-    val cardShape = RoundedCornerShape(posterCardStyle.cornerRadiusDp.dp)
+    val websiteStyleUi by com.nuvio.app.features.settings.ThemeSettingsRepository.websiteStyleUi
+        .collectAsState()
+    val baseCardWidth = shape.cardWidth(basePosterWidthDp = posterCardStyle.widthDp)
+    // Website-style UI: slightly wider cards with tighter corners, as on the CinemaOS website.
+    val cardWidth = if (websiteStyleUi) baseCardWidth * 1.1f else baseCardWidth
+    val cardShape = RoundedCornerShape(if (websiteStyleUi) 8.dp else posterCardStyle.cornerRadiusDp.dp)
     val catalogLogoOverlaySize = catalogLogoOverlaySize(
         basePosterWidthDp = posterCardStyle.widthDp,
         shape = shape,
     )
-    val shouldShowTitleBelow = showTitleBelow && !posterCardStyle.hideLabelsEnabled
+    val shouldShowTitleBelow = showTitleBelow && (websiteStyleUi || !posterCardStyle.hideLabelsEnabled)
 
     Column(
         modifier = modifier.width(cardWidth),

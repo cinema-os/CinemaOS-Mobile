@@ -19,7 +19,7 @@ import androidx.compose.ui.graphics.drawscope.withTransform
  * interpolated number by number. Shapes follow the website navbar icons (house, bookmark, cat). Selecting a tab morphs the outline into the active shape and
  * fades in the fill.
  */
-internal enum class DockIconKind { Home, Search, Library, Anime, Sports, Profile }
+internal enum class DockIconKind { Home, Search, Browse, Library, Anime, Sports, Profile }
 
 private class ParsedPath(val commands: CharArray, val values: FloatArray)
 
@@ -53,6 +53,17 @@ private fun circle(cx: Float, cy: Float, r: Float): String {
         "C ${f(cx - k)} ${f(cy + r)} ${f(cx - r)} ${f(cy + k)} ${f(cx - r)} ${f(cy)} " +
         "C ${f(cx - r)} ${f(cy - k)} ${f(cx - k)} ${f(cy - r)} ${f(cx)} ${f(cy - r)} " +
         "C ${f(cx + k)} ${f(cy - r)} ${f(cx + r)} ${f(cy - k)} ${f(cx + r)} ${f(cy)} Z"
+}
+
+private fun rrect(x: Float, y: Float, w: Float, h: Float, r: Float): String {
+    val k = r * (1f - K)
+    val x2 = x + w
+    val y2 = y + h
+    return "M ${f(x + r)} ${f(y)} L ${f(x2 - r)} ${f(y)} " +
+        "C ${f(x2 - k)} ${f(y)} ${f(x2)} ${f(y + k)} ${f(x2)} ${f(y + r)} L ${f(x2)} ${f(y2 - r)} " +
+        "C ${f(x2)} ${f(y2 - k)} ${f(x2 - k)} ${f(y2)} ${f(x2 - r)} ${f(y2)} L ${f(x + r)} ${f(y2)} " +
+        "C ${f(x + k)} ${f(y2)} ${f(x)} ${f(y2 - k)} ${f(x)} ${f(y2 - r)} L ${f(x)} ${f(y + r)} " +
+        "C ${f(x)} ${f(y + k)} ${f(x + k)} ${f(y)} ${f(x + r)} ${f(y)} Z"
 }
 
 private class MorphIcon(inactive: String, active: String) {
@@ -95,6 +106,13 @@ private val icons: Map<DockIconKind, MorphIcon> by lazy {
         DockIconKind.Search to MorphIcon(
             inactive = circle(10.5f, 10.5f, 6.5f) + " M 15.4 15.4 L 20.5 20.5",
             active = circle(10.5f, 10.5f, 7.5f) + " M 16 16 L 21 21",
+        ),
+        // 2 x 2 grid of rounded tiles; the active shape grows slightly to fill the grid.
+        DockIconKind.Browse to MorphIcon(
+            inactive = rrect(3.5f, 3.5f, 7f, 7f, 2f) + " " + rrect(13.5f, 3.5f, 7f, 7f, 2f) + " " +
+                rrect(3.5f, 13.5f, 7f, 7f, 2f) + " " + rrect(13.5f, 13.5f, 7f, 7f, 2f),
+            active = rrect(2.5f, 2.5f, 8.5f, 8.5f, 2.5f) + " " + rrect(13f, 2.5f, 8.5f, 8.5f, 2.5f) + " " +
+                rrect(2.5f, 13f, 8.5f, 8.5f, 2.5f) + " " + rrect(13f, 13f, 8.5f, 8.5f, 2.5f),
         ),
         DockIconKind.Library to MorphIcon(
             inactive = "M 6 4 C 6 3.4 6.4 3 7 3 L 17 3 C 17.6 3 18 3.4 18 4 L 18 21 L 12 17 L 6 21 Z",

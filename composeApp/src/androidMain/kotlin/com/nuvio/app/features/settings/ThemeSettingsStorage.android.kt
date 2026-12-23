@@ -18,6 +18,7 @@ actual object ThemeSettingsStorage {
     private const val selectedThemeKey = "selected_theme"
     private const val customThemeColorsKey = "custom_theme_colors"
     private const val amoledEnabledKey = "amoled_enabled"
+    private const val websiteStyleUiKey = "website_style_ui"
     private const val liquidGlassNativeTabBarEnabledKey = "liquid_glass_native_tab_bar_enabled"
     private const val selectedAppLanguageKey = "selected_app_language"
     private const val NAV_BAR_STYLE_KEY = "nav_bar_style"
@@ -30,6 +31,7 @@ actual object ThemeSettingsStorage {
         selectedThemeKey,
         customThemeColorsKey,
         amoledEnabledKey,
+        websiteStyleUiKey,
         calendarMyShowsKey,
         showMyShowsCalendarKey,
         navBarGlowEnabledKey,
@@ -74,6 +76,19 @@ actual object ThemeSettingsStorage {
         preferences
             ?.edit()
             ?.putBoolean(ProfileScopedKey.of(amoledEnabledKey), enabled)
+            ?.apply()
+    }
+
+    actual fun loadWebsiteStyleUi(): Boolean? =
+        preferences?.let { prefs ->
+            val key = ProfileScopedKey.of(websiteStyleUiKey)
+            if (prefs.contains(key)) prefs.getBoolean(key, false) else null
+        }
+
+    actual fun saveWebsiteStyleUi(enabled: Boolean) {
+        preferences
+            ?.edit()
+            ?.putBoolean(ProfileScopedKey.of(websiteStyleUiKey), enabled)
             ?.apply()
     }
 
@@ -179,6 +194,7 @@ actual object ThemeSettingsStorage {
         loadShowMyShowsCalendar()?.let { put(showMyShowsCalendarKey, encodeSyncBoolean(it)) }
         loadNavBarGlowEnabled()?.let { put(navBarGlowEnabledKey, encodeSyncBoolean(it)) }
         loadAmoledEnabled()?.let { put(amoledEnabledKey, encodeSyncBoolean(it)) }
+        loadWebsiteStyleUi()?.let { put(websiteStyleUiKey, encodeSyncBoolean(it)) }
         loadLiquidGlassNativeTabBarEnabled()?.let { put(liquidGlassNativeTabBarEnabledKey, encodeSyncBoolean(it)) }
         loadNavBarStyle()?.let { put(NAV_BAR_STYLE_KEY, encodeSyncString(it)) }
     }
@@ -195,6 +211,7 @@ actual object ThemeSettingsStorage {
         payload.decodeSyncBoolean(showMyShowsCalendarKey)?.let(::saveShowMyShowsCalendar)
         payload.decodeSyncBoolean(navBarGlowEnabledKey)?.let(::saveNavBarGlowEnabled)
         payload.decodeSyncBoolean(amoledEnabledKey)?.let(::saveAmoledEnabled)
+        payload.decodeSyncBoolean(websiteStyleUiKey)?.let(::saveWebsiteStyleUi)
         payload.decodeSyncBoolean(liquidGlassNativeTabBarEnabledKey)?.let(::saveLiquidGlassNativeTabBarEnabled)
         payload.decodeSyncString(NAV_BAR_STYLE_KEY)?.let(::saveNavBarStyle)
         applySelectedAppLanguage(loadSelectedAppLanguage() ?: AppLanguage.DEVICE.code)

@@ -31,6 +31,9 @@ object ThemeSettingsRepository {
     private val _amoledEnabled = MutableStateFlow(false)
     val amoledEnabled: StateFlow<Boolean> = _amoledEnabled.asStateFlow()
 
+    private val _websiteStyleUi = MutableStateFlow(false)
+    val websiteStyleUi: StateFlow<Boolean> = _websiteStyleUi.asStateFlow()
+
     private val _liquidGlassNativeTabBarEnabled = MutableStateFlow(false)
     val liquidGlassNativeTabBarEnabled: StateFlow<Boolean> = _liquidGlassNativeTabBarEnabled.asStateFlow()
 
@@ -69,6 +72,7 @@ object ThemeSettingsRepository {
         _customThemePreference.value = CustomThemeColors.Default
         _customThemeColors.value = CustomThemeColors.solid(CustomThemeColors.Default.second)
         _amoledEnabled.value = false
+        _websiteStyleUi.value = false
         _liquidGlassNativeTabBarEnabled.value = false
         NativeTabBridge.publishAccentColor(ThemeColors.CinemaOs.nativeAccentHex)
         NativeTabBridge.publishLiquidGlassEnabled(false)
@@ -96,6 +100,7 @@ object ThemeSettingsRepository {
         _customThemePreference.value = CustomThemeColors.decode(ThemeSettingsStorage.loadCustomThemeColors())
         applyEffectiveTheme()
         _amoledEnabled.value = ThemeSettingsStorage.loadAmoledEnabled() ?: false
+        _websiteStyleUi.value = ThemeSettingsStorage.loadWebsiteStyleUi() ?: false
         val liquidGlassEnabled = ThemeSettingsStorage.loadLiquidGlassNativeTabBarEnabled() ?: false
         _liquidGlassNativeTabBarEnabled.value = liquidGlassEnabled
         NativeTabBridge.publishLiquidGlassEnabled(liquidGlassEnabled)
@@ -135,6 +140,13 @@ object ThemeSettingsRepository {
         if (_amoledEnabled.value == enabled) return
         _amoledEnabled.value = enabled
         ThemeSettingsStorage.saveAmoledEnabled(enabled)
+    }
+
+    fun setWebsiteStyleUi(enabled: Boolean) {
+        ensureLoaded()
+        if (_websiteStyleUi.value == enabled) return
+        _websiteStyleUi.value = enabled
+        ThemeSettingsStorage.saveWebsiteStyleUi(enabled)
     }
 
     fun setLiquidGlassNativeTabBar(enabled: Boolean) {

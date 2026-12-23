@@ -31,6 +31,7 @@ import com.nuvio.app.features.home.HomeCatalogSection
 import com.nuvio.app.features.anime.AnimeScreen
 import com.nuvio.app.features.home.HomeScreen
 import com.nuvio.app.features.home.MetaPreview
+import com.nuvio.app.features.browse.BrowseHubScreen
 import com.nuvio.app.features.library.LibraryItem
 import com.nuvio.app.features.library.LibraryScreen
 import com.nuvio.app.features.library.LibrarySection
@@ -102,6 +103,7 @@ internal data class AppTabActions(
     val onProviderClick: ((com.nuvio.app.features.providers.StreamingProvider) -> Unit)? = null,
     val onCalendarClick: () -> Unit = {},
     val onMusicClick: () -> Unit = {},
+    val onSelectTab: (AppScreenTab) -> Unit = {},
     val onMyShowsCalendarClick: () -> Unit = {},
     val onContinueWatchingClick: ((ContinueWatchingItem) -> Unit)? = null,
     val onContinueWatchingLongPress: ((ContinueWatchingItem) -> Unit)? = null,
@@ -186,6 +188,16 @@ internal fun AppTabHost(
                     onPosterLongClick = actions.onPosterLongClick,
                     searchFocusRequestCount = state.searchFocusRequestCount,
                     scrollToTopRequests = requests.searchScrollToTopRequests,
+                )
+            }
+
+            AppScreenTab.Browse -> {
+                BrowseHubScreen(
+                    modifier = Modifier.fillMaxSize(),
+                    onMusicClick = actions.onMusicClick,
+                    onLiveTvClick = { actions.onSelectTab(AppScreenTab.Sports) },
+                    onCalendarClick = actions.onDiscoverCalendarClick ?: actions.onCalendarClick,
+                    onDownloadsClick = actions.onDownloadsClick,
                 )
             }
 
