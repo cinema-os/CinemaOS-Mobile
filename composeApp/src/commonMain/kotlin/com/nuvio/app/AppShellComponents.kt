@@ -31,7 +31,6 @@ import com.nuvio.app.features.home.HomeCatalogSection
 import com.nuvio.app.features.anime.AnimeScreen
 import com.nuvio.app.features.home.HomeScreen
 import com.nuvio.app.features.home.MetaPreview
-import com.nuvio.app.features.browse.BrowseHubScreen
 import com.nuvio.app.features.library.LibraryItem
 import com.nuvio.app.features.library.LibraryScreen
 import com.nuvio.app.features.library.LibrarySection
@@ -92,7 +91,6 @@ internal data class AppTabActions(
     val onCatalogClick: ((HomeCatalogSection) -> Unit)? = null,
     val onPosterClick: ((MetaPreview) -> Unit)? = null,
     val onPosterLongClick: ((MetaPreview) -> Unit)? = null,
-    val onPlayUserChannel: ((com.nuvio.app.features.sports.UserPlaylist, com.nuvio.app.features.sports.UserIptvChannel) -> Unit)? = null,
     val onLibraryPosterClick: ((LibraryItem) -> Unit)? = null,
     val onLibraryPosterLongClick: ((LibraryItem, LibrarySection) -> Unit)? = null,
     val onLibrarySectionViewAllClick: ((LibrarySection, LibrarySortOption) -> Unit)? = null,
@@ -175,8 +173,6 @@ internal fun AppTabHost(
                     onCatalogClick = actions.onCatalogClick,
                     onPosterClick = actions.onPosterClick,
                     onPosterLongClick = actions.onPosterLongClick,
-                    onPlayUserChannel = actions.onPlayUserChannel,
-                    onMusicClick = actions.onMusicClick,
                 )
             }
 
@@ -191,15 +187,8 @@ internal fun AppTabHost(
                 )
             }
 
-            AppScreenTab.Browse -> {
-                BrowseHubScreen(
-                    modifier = Modifier.fillMaxSize(),
-                    onMusicClick = actions.onMusicClick,
-                    onLiveTvClick = { actions.onSelectTab(AppScreenTab.Sports) },
-                    onCalendarClick = actions.onDiscoverCalendarClick ?: actions.onCalendarClick,
-                    onDownloadsClick = actions.onDownloadsClick,
-                )
-            }
+            // Browse is a dock drop-up (see MainTabsDestination), never a mounted page.
+            AppScreenTab.Browse -> Unit
 
             AppScreenTab.Library -> {
                 LibraryScreen(

@@ -17,6 +17,8 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.Alignment
@@ -33,6 +35,7 @@ import com.nuvio.app.core.ui.DockIconKind
 import com.nuvio.app.core.ui.FloatingNavigationBar
 import com.nuvio.app.core.ui.FloatingNavigationItem
 import com.nuvio.app.core.ui.PlatformBackHandler
+import com.nuvio.app.features.browse.BrowseDropUp
 import com.nuvio.app.core.ui.rememberNuvioNavBarScrollState
 import com.nuvio.app.features.profiles.NuvioProfile
 import com.nuvio.app.features.settings.NavBarStyle
@@ -99,9 +102,21 @@ internal fun MainTabsDestination(
         val profileLabel = stringResource(Res.string.compose_nav_profile)
         // Rebuilt only when the selected tab, hidden pages, labels or the tab callback change, so
         // unrelated recompositions of this screen do not hand the dock a fresh list of new lambdas.
-        val currentOnTabSelected by rememberUpdatedState(onTabSelected)
+        val baseOnTabSelected by rememberUpdatedState(onTabSelected)
+        var browseMenuOpen by remember { mutableStateOf(false) }
+        // Browse never becomes the selected tab: it toggles the drop-up, everything else closes it.
+        val currentOnTabSelected: (AppScreenTab) -> Unit = remember {
+            { tab ->
+                if (tab == AppScreenTab.Browse) {
+                    browseMenuOpen = !browseMenuOpen
+                } else {
+                    browseMenuOpen = false
+                    baseOnTabSelected(tab)
+                }
+            }
+        }
         val floatingNavigationItems = remember(
-            selectedTab, hiddenPages, homeLabel, searchLabel, libraryLabel, animeLabel, sportsLabel, browseLabel, profileLabel,
+            selectedTab, browseMenuOpen, hiddenPages, homeLabel, searchLabel, libraryLabel, animeLabel, sportsLabel, browseLabel, profileLabel,
         ) {
             val navigationOrder = listOf(
                 AppScreenTab.Home, AppScreenTab.Search, AppScreenTab.Browse, AppScreenTab.Library,
@@ -117,7 +132,7 @@ internal fun MainTabsDestination(
                 .map { index ->
                     val tab = navigationOrder[index]
                     FloatingNavigationItem(
-                        selected = selectedTab == tab,
+                        selected = if (tab == AppScreenTab.Browse) browseMenuOpen else selectedTab == tab && !browseMenuOpen,
                         onClick = { currentOnTabSelected(tab) },
                         morph = kinds[index],
                         label = labels[index],
@@ -147,6 +162,17 @@ internal fun MainTabsDestination(
                             .hazeSource(state = navBarHazeState)
                             .then(if (navBarStyleSetting == NavBarStyle.ADAPTIVE) Modifier.nestedScroll(navBarScrollState.nestedScrollConnection) else Modifier)
                             .padding(innerPadding),
+                    )
+                }
+
+                if (browseMenuOpen) {
+                    BrowseDropUp(
+                        onDismiss = { browseMenuOpen = false },
+                        bottomInset = if (useNativeBottomTabs) 49.dp else 72.dp,
+                        onMusicClick = tabActions.onMusicClick,
+                        onLiveTvClick = { tabActions.onSelectTab(AppScreenTab.Sports) },
+                        onCalendarClick = tabActions.onDiscoverCalendarClick ?: tabActions.onCalendarClick,
+                        onDownloadsClick = tabActions.onDownloadsClick,
                     )
                 }
 

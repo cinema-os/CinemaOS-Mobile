@@ -1415,34 +1415,6 @@ internal fun MainAppContent(
                                 onPosterLongClick = { meta ->
                                     openPosterActions(PosterActionTarget(preview = meta))
                                 },
-                                onPlayUserChannel = { playlist, channel ->
-                                    val channelId = com.nuvio.app.features.sports.USER_IPTV_ID_PREFIX +
-                                        playlist.id + "_" + channel.id.hashCode().toUInt().toString(16)
-                                    val playerLaunch = PlayerLaunch(
-                                        profileId = activePlaybackProfileId,
-                                        title = channel.name,
-                                        sourceUrl = channel.url,
-                                        sourceHeaders = channel.headers,
-                                        streamTitle = channel.name,
-                                        streamSubtitle = playlist.name,
-                                        providerName = playlist.name,
-                                        providerAddonId = "user_playlist:${playlist.id}",
-                                        logo = channel.logo,
-                                        poster = channel.logo,
-                                        contentType = "tv",
-                                        videoId = channelId,
-                                        parentMetaId = channelId,
-                                        parentMetaType = "tv",
-                                    )
-                                    coroutineScope.launch {
-                                        if (playerSettingsUiState.externalPlayerEnabled) {
-                                            openExternalPlayback(playerLaunch)
-                                        } else {
-                                            val launchId = PlayerLaunchStore.put(playerLaunch)
-                                            navController.navigate(PlayerRoute(launchId = launchId, title = playerLaunch.title))
-                                        }
-                                    }
-                                },
                                 onLibraryPosterClick = { item ->
                                     navController.navigate(
                                         DetailRoute(type = item.type, id = item.id, title = item.name),
