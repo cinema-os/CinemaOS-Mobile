@@ -141,6 +141,20 @@ abstract class GenerateRuntimeConfigsTask : DefaultTask() {
             )
         }
 
+        outDir.resolve("com/nuvio/app/features/sports").apply {
+            mkdirs()
+            resolve("SportsAddonConfig.kt").writeText(
+                """
+                |package com.nuvio.app.features.sports
+                |
+                |object SportsAddonConfig {
+                |    const val ADDON_URL = "${props.getProperty("SPORTS_ADDON_URL", "")}"
+                |    const val BRIDGE_ADDON_URL = "${props.getProperty("SPORTS_BRIDGE_ADDON_URL", "")}"
+                |}
+                """.trimMargin()
+            )
+        }
+
         outDir.resolve("com/nuvio/app/features/player/skip").apply {
             mkdirs()
             resolve("IntroDbConfig.kt").writeText(

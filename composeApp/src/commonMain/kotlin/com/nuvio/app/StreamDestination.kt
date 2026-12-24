@@ -3,7 +3,6 @@ package com.nuvio.app
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.SideEffect
@@ -43,25 +42,16 @@ import com.nuvio.app.features.streams.STREAM_SEARCH_MAX_AGE_MS
 import com.nuvio.app.features.streams.hasFreshSearch
 import com.nuvio.app.features.streams.StreamLinkCacheRepository
 import com.nuvio.app.features.streams.StreamsRepository
-import com.nuvio.app.features.streams.StreamsScreen
+import com.nuvio.app.features.streams.resolveStreamResumeState
 import com.nuvio.app.features.streams.shouldShowAutoPlayLoading
 import com.nuvio.app.features.streams.shouldUseLandscapeAutoPlayLoading
 import com.nuvio.app.features.streams.StreamsUiState
-import com.nuvio.app.features.streams.YouTubeStreamResolver
 import com.nuvio.app.features.watchprogress.WatchProgressRepository
 import com.nuvio.app.navigation.*
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.launch
 import nuvio.composeapp.generated.resources.*
-import org.jetbrains.compose.resources.stringResource
 import org.jetbrains.compose.resources.getString
-import androidx.compose.runtime.CompositionLocalProvider
-import com.nuvio.app.features.party.PartyRepository
-import com.nuvio.app.features.party.matches
-import com.nuvio.app.features.party.partyMediaKey
-import com.nuvio.app.features.streams.LocalSharedStream
-import com.nuvio.app.features.streams.LocalStreamHighlight
-import com.nuvio.app.features.streams.SharedStream
 
 private const val CONTINUE_WATCHING_REUSE_MAX_AGE_MS = 7L * 24L * 60L * 60L * 1000L
 
@@ -96,8 +86,6 @@ internal fun StreamDestination(
     val pauseDescription = launch.pauseDescription
     val streamRouteScope = rememberCoroutineScope()
     var autoPlayNavigationStarted by remember(route.launchId) { mutableStateOf(false) }
-    var resolvingDebridStream by rememberSaveable(route.launchId) { mutableStateOf(false) }
-    var resolvingYouTubeStream by rememberSaveable(route.launchId) { mutableStateOf(false) }
     var preparingServerStream by remember(route.launchId) { mutableStateOf(false) }
     var pendingP2pStreamOpen by remember { mutableStateOf<PendingP2pStreamOpen?>(null) }
     val shouldResolveEpisodeVideoId =
@@ -405,10 +393,11 @@ internal fun StreamDestination(
                 sourceAutoSelected = true,
             )
             if (playerSettings.externalPlayerEnabled && cached.clearKeys == null) {
-                openExternalPlayback(playerLaunch)
+                reuseNavigated = true
+                val launched = openExternalPlayback(playerLaunch)
                 StreamsRepository.cancelLoading()
                 StreamsRepository.setOverlayVisible(false)
-                reuseNavigated = true
+                if (launched) onBack() else reuseNavigated = false
                 return@LaunchedEffect
             }
             StreamsRepository.clear()
@@ -434,6 +423,54 @@ internal fun StreamDestination(
             searchCompletedAtMs = streamsUiState.searchCompletedAtMs,
         )
     }
+    // The player opens with its Sources panel; this route never shows a list of its own.
+    fun forwardToSources() {
+        if (autoPlayNavigationStarted) return
+        autoPlayNavigationStarted = true
+        val resume = resolveStreamResumeState(
+            progress = WatchProgressRepository.progressForVideo(
+                videoId = effectiveVideoId,
+                parentMetaId = launch.parentMetaId,
+                seasonNumber = launch.seasonNumber,
+                episodeNumber = launch.episodeNumber,
+            ),
+            initialPositionMs = launch.resumePositionMs,
+            initialProgressFraction = launch.resumeProgressFraction,
+            startFromBeginning = launch.startFromBeginning,
+        )
+        val playerLaunch = PlayerLaunch(
+            profileId = launch.profileId,
+            title = launch.title,
+            sourceUrl = "",
+            streamType = null,
+            logo = launch.logo,
+            poster = launch.poster,
+            background = launch.background,
+            seasonNumber = launch.seasonNumber,
+            episodeNumber = launch.episodeNumber,
+            episodeTitle = launch.episodeTitle,
+            episodeThumbnail = launch.episodeThumbnail,
+            streamTitle = "",
+            pauseDescription = pauseDescription,
+            providerName = "",
+            contentType = launch.type,
+            videoId = effectiveVideoId,
+            parentMetaId = launch.parentMetaId ?: effectiveVideoId,
+            parentMetaType = launch.parentMetaType ?: launch.type,
+            initialPositionMs = resume.positionMs ?: 0L,
+            initialProgressFraction = resume.progressFraction,
+            contentLanguage = resolveLaunchContentLanguage(),
+            openSourcesOnStart = true,
+        )
+        seedPlayerSources()
+        StreamsRepository.cancelLoading()
+        StreamsRepository.setOverlayVisible(false)
+        val launchId = PlayerLaunchStore.put(playerLaunch)
+        navController.navigate(PlayerRoute(launchId = launchId, title = playerLaunch.title)) {
+            popUpTo<StreamRoute> { inclusive = true }
+        }
+    }
+
     val expectedStreamsRequestToken = StreamsRepository.requestToken(
         type = launch.type,
         videoId = effectiveVideoId,
@@ -441,7 +478,7 @@ internal fun StreamDestination(
         episode = launch.episodeNumber,
         manualSelection = launch.manualSelection,
     )
-    val showLoadingScreen = autoPlayNavigationStarted || resolvingDebridStream || resolvingYouTubeStream || preparingServerStream || streamsUiState.shouldShowAutoPlayLoading(
+    val showLoadingScreen = autoPlayNavigationStarted || preparingServerStream || streamsUiState.shouldShowAutoPlayLoading(
         expectedRequestToken = expectedStreamsRequestToken,
         settings = playerSettings,
         manualSelection = launch.manualSelection,
@@ -515,6 +552,11 @@ internal fun StreamDestination(
         val sourceUrl = stream.playableDirectUrl
         if (sourceUrl == null && stream.needsLocalDebridResolve && stream.p2pInfoHash != null) {
             autoPlayHandled = true
+            if (!P2pSettingsRepository.isVisible) {
+                StreamsRepository.consumeAutoPlay()
+                forwardToSources()
+                return@LaunchedEffect
+            }
             requestOrOpenP2pStream(
                 stream = stream,
                 resolvedResumePositionMs = launch.resumePositionMs,
@@ -595,9 +637,10 @@ internal fun StreamDestination(
             sourceAutoSelected = true,
         )
         if (playerSettings.externalPlayerEnabled && stream.serverTarget == null && stream.behaviorHints.clearKeys == null) {
-            openExternalPlayback(playerLaunch)
+            val launched = openExternalPlayback(playerLaunch)
             StreamsRepository.consumeAutoPlay()
             StreamsRepository.cancelLoading()
+            if (launched) onBack() else forwardToSources()
             return@LaunchedEffect
         }
         StreamsRepository.consumeAutoPlay()
@@ -610,63 +653,50 @@ internal fun StreamDestination(
         }
     }
 
-    // Auto-pick finished without a playable link: still land in the player, which opens its own
-    // sources panel with the fetched links, rather than showing the streams screen.
-    val autoPickFoundNothing = !launch.manualSelection &&
-        StreamAutoPlayPolicy.isEffectivelyEnabled(playerSettings) &&
-        reuseHandled && !reuseNavigated && !autoPlayHandled && !autoPlayNavigationStarted &&
-        pendingP2pStreamOpen == null &&
-        hasFreshSearch && streamsUiState.requestToken == expectedStreamsRequestToken &&
-        streamsUiState.autoPlayDecided &&
-        !streamsUiState.isDirectAutoPlayFlow &&
-        streamsUiState.autoPlayStream == null &&
-        !streamsUiState.isAnyLoading &&
-        streamsUiState.groups.none { it.isLoading }
-    LaunchedEffect(autoPickFoundNothing, hasResolvedVideoId) {
-        if (!autoPickFoundNothing || !hasResolvedVideoId) return@LaunchedEffect
-        autoPlayNavigationStarted = true
-        val playerLaunch = PlayerLaunch(
-            profileId = launch.profileId,
-            title = launch.title,
-            sourceUrl = "",
-            streamType = null,
-            logo = launch.logo,
-            poster = launch.poster,
-            background = launch.background,
-            seasonNumber = launch.seasonNumber,
-            episodeNumber = launch.episodeNumber,
-            episodeTitle = launch.episodeTitle,
-            episodeThumbnail = launch.episodeThumbnail,
-            streamTitle = "",
-            pauseDescription = pauseDescription,
-            providerName = "",
-            contentType = launch.type,
+    val autoPickEnabled = !launch.manualSelection && StreamAutoPlayPolicy.isEffectivelyEnabled(playerSettings)
+    LaunchedEffect(
+        effectiveVideoId,
+        hasResolvedVideoId,
+        autoPickEnabled,
+        launch.type,
+        launch.seasonNumber,
+        launch.episodeNumber,
+    ) {
+        if (!hasResolvedVideoId || !autoPickEnabled) return@LaunchedEffect
+        StreamsRepository.load(
+            type = launch.type,
             videoId = effectiveVideoId,
             parentMetaId = launch.parentMetaId ?: effectiveVideoId,
-            parentMetaType = launch.parentMetaType ?: launch.type,
-            initialPositionMs = launch.resumePositionMs ?: 0L,
-            initialProgressFraction = launch.resumeProgressFraction,
-            contentLanguage = resolveLaunchContentLanguage(),
-            openSourcesOnStart = true,
+            season = launch.seasonNumber,
+            episode = launch.episodeNumber,
+            manualSelection = launch.manualSelection,
+            fromContinueWatching = launch.fromContinueWatching,
         )
-        seedPlayerSources()
-        val launchId = PlayerLaunchStore.put(playerLaunch)
-        navController.navigate(PlayerRoute(launchId = launchId, title = playerLaunch.title)) {
-            popUpTo<StreamRoute> { inclusive = true }
-        }
+    }
+    // Nothing will be picked automatically: manual choice, auto-play off, or no playable link.
+    val showSourcesNow = hasResolvedVideoId && reuseHandled && !reuseNavigated && pendingP2pStreamOpen == null &&
+        (
+            !autoPickEnabled || (
+                !autoPlayHandled &&
+                    streamsUiState.requestToken == expectedStreamsRequestToken &&
+                    streamsUiState.autoPlayDecided &&
+                    !streamsUiState.isDirectAutoPlayFlow &&
+                    streamsUiState.autoPlayStream == null
+                )
+            )
+    LaunchedEffect(showSourcesNow) {
+        if (showSourcesNow) forwardToSources()
     }
 
     if (!hasResolvedVideoId) {
-        if (showLoadingScreen) {
-            StreamLoadingScreen(
-                launch = launch,
-                state = StreamsUiState(),
-                showStatus = playerSettings.showPlayerLoadingStatus,
-                resolvingDebridStream = false,
-                onBack = onBack,
-            )
-            return
-        }
+        StreamLoadingScreen(
+            launch = launch,
+            state = StreamsUiState(),
+            showStatus = playerSettings.showPlayerLoadingStatus,
+            resolvingDebridStream = false,
+            onBack = onBack,
+        )
+        return
         Box(
             modifier = Modifier.fillMaxSize(),
             contentAlignment = Alignment.Center,
@@ -676,267 +706,13 @@ internal fun StreamDestination(
         return
     }
 
-    fun openSelectedStream(
-        stream: StreamItem,
-        resolvedResumePositionMs: Long?,
-        resolvedResumeProgressFraction: Float?,
-        forceExternal: Boolean,
-        forceInternal: Boolean,
-        saveForReuse: Boolean = true,
-    ) {
-        if (stream.needsServerPreparation) {
-            if (preparingServerStream) return
-            streamRouteScope.launch {
-                preparingServerStream = true
-                val prepared = runCatching { ServerPlayback.prepare(stream) }
-                    .onFailure { if (it is CancellationException) throw it }
-                    .getOrElse { error ->
-                        preparingServerStream = false
-                        NuvioToastController.show(error.serverPlaybackMessage())
-                        return@launch
-                    }
-                val serverResumeMs = serverResumePositionMs(prepared)
-                preparingServerStream = false
-                openSelectedStream(
-                    stream = prepared,
-                    resolvedResumePositionMs = serverResumeMs ?: resolvedResumePositionMs,
-                    resolvedResumeProgressFraction = resolvedResumeProgressFraction.takeIf { serverResumeMs == null },
-                    forceExternal = false,
-                    forceInternal = true,
-                )
-            }
-            return
-        }
-        if (DirectDebridPlaybackResolver.shouldResolveToPlayableStream(stream)) {
-            if (resolvingDebridStream) return
-            streamRouteScope.launch {
-                resolvingDebridStream = true
-                val resolved = DirectDebridPlaybackResolver.resolveToPlayableStream(
-                    stream = stream,
-                    season = launch.seasonNumber,
-                    episode = launch.episodeNumber,
-                )
-                resolvingDebridStream = false
-                when (resolved) {
-                    is DirectDebridPlayableResult.Success -> openSelectedStream(
-                        stream = resolved.stream,
-                        resolvedResumePositionMs = resolvedResumePositionMs,
-                        resolvedResumeProgressFraction = resolvedResumeProgressFraction,
-                        forceExternal = forceExternal,
-                        forceInternal = forceInternal,
-                    )
-                    else -> {
-                        resolved.toastMessage()?.let { NuvioToastController.show(it) }
-                        if (resolved == DirectDebridPlayableResult.Stale) {
-                            StreamsRepository.reload(
-                                type = launch.type,
-                                videoId = effectiveVideoId,
-                                parentMetaId = launch.parentMetaId,
-                                season = launch.seasonNumber,
-                                episode = launch.episodeNumber,
-                                manualSelection = launch.manualSelection,
-                            )
-                        }
-                    }
-                }
-            }
-            return
-        }
-        if (stream.needsLocalDebridResolve && stream.p2pInfoHash != null) {
-            requestOrOpenP2pStream(
-                stream = stream,
-                resolvedResumePositionMs = resolvedResumePositionMs,
-                resolvedResumeProgressFraction = resolvedResumeProgressFraction,
-                forceExternal = forceExternal,
-                forceInternal = forceInternal,
-                isAutoPlay = false,
-            )
-            return
-        }
-        if (stream.youTubeIdToResolve != null) {
-            if (resolvingYouTubeStream) return
-            streamRouteScope.launch {
-                resolvingYouTubeStream = true
-                val resolved = YouTubeStreamResolver.Default.resolve(stream)
-                resolvingYouTubeStream = false
-                if (resolved == null) {
-                    NuvioToastController.show(getString(Res.string.youtube_resolution_failed))
-                    return@launch
-                }
-                openSelectedStream(
-                    stream = resolved,
-                    resolvedResumePositionMs = resolvedResumePositionMs,
-                    resolvedResumeProgressFraction = resolvedResumeProgressFraction,
-                    forceExternal = forceExternal,
-                    forceInternal = forceInternal,
-                    // The resolved URL expires after a few hours, so it isn't kept for reuse.
-                    saveForReuse = false,
-                )
-            }
-            return
-        }
-        if (stream.shouldOpenExternally) {
-            val opened = stream.externalOpenUrl?.let { url -> openExternalStreamUrl(url) } == true
-            if (opened) {
-                StreamsRepository.cancelLoading()
-            }
-            return
-        }
-        val sourceUrl = stream.playableDirectUrl ?: return
-        if (saveForReuse && stream.serverTarget == null) {
-            val cacheKey = StreamLinkCacheRepository.contentKey(
-                type = launch.type,
-                videoId = effectiveVideoId,
-                parentMetaId = launch.parentMetaId,
-                season = launch.seasonNumber,
-                episode = launch.episodeNumber,
-            )
-            StreamLinkCacheRepository.save(
-                contentKey = cacheKey,
-                url = sourceUrl,
-                streamName = stream.streamLabel,
-                addonName = stream.addonName,
-                addonId = stream.addonId,
-                requestHeaders = sanitizePlaybackHeaders(stream.behaviorHints.proxyHeaders?.request),
-                responseHeaders = sanitizePlaybackResponseHeaders(stream.behaviorHints.proxyHeaders?.response),
-                filename = stream.behaviorHints.filename,
-                videoHash = stream.behaviorHints.videoHash,
-                videoSize = stream.behaviorHints.videoSize,
-                infoHash = stream.p2pInfoHash,
-                fileIdx = stream.p2pFileIdx,
-                bingeGroup = stream.behaviorHints.bingeGroup,
-                streamType = stream.streamType,
-                contentLanguage = resolveLaunchContentLanguage(),
-                addonLogo = stream.addonLogo,
-                streamDescription = stream.streamSubtitle,
-                clearKeys = stream.behaviorHints.clearKeys,
-            )
-        }
-        val playerLaunch = PlayerLaunch(
-            profileId = launch.profileId,
-            title = launch.title,
-            sourceUrl = sourceUrl,
-            sourceHeaders = sanitizePlaybackHeaders(stream.behaviorHints.proxyHeaders?.request),
-            sourceResponseHeaders = sanitizePlaybackResponseHeaders(stream.behaviorHints.proxyHeaders?.response),
-            externalSubtitles = stream.externalSubtitles,
-            streamType = stream.streamType,
-            logo = launch.logo,
-            poster = launch.poster,
-            background = launch.background,
-            seasonNumber = launch.seasonNumber,
-            episodeNumber = launch.episodeNumber,
-            episodeTitle = launch.episodeTitle,
-            episodeThumbnail = launch.episodeThumbnail,
-            streamTitle = stream.streamLabel,
-            streamSubtitle = stream.streamSubtitle,
-            bingeGroup = stream.behaviorHints.bingeGroup,
-            pauseDescription = pauseDescription,
-            providerName = stream.addonName,
-            providerAddonId = stream.addonId,
-            contentType = launch.type,
-            videoId = effectiveVideoId,
-            parentMetaId = launch.parentMetaId ?: effectiveVideoId,
-            parentMetaType = launch.parentMetaType ?: launch.type,
-            initialPositionMs = resolvedResumePositionMs ?: 0L,
-            initialProgressFraction = resolvedResumeProgressFraction,
-            subtitleExtras = SubtitleRequestExtras.from(stream.behaviorHints, sourceUrl),
-            contentLanguage = resolveLaunchContentLanguage(),
-            sourceFilename = stream.behaviorHints.filename,
-            stream = stream,
-        )
-
-        // External players cannot be handed ClearKey keys.
-        if (!forceInternal && stream.behaviorHints.clearKeys == null && (forceExternal || playerSettings.externalPlayerEnabled)) {
-            streamRouteScope.launch {
-                openExternalPlayback(playerLaunch)
-                StreamsRepository.cancelLoading()
-            }
-            return
-        }
-
-        seedPlayerSources()
-        val launchId = PlayerLaunchStore.put(playerLaunch)
-        StreamsRepository.cancelLoading()
-        navController.navigate(
-            PlayerRoute(launchId = launchId, title = playerLaunch.title)
-        )
-    }
-
     LaunchedEffect(reuseNavigated) {
         if (reuseNavigated) {
             StreamsRepository.setOverlayVisible(false)
         }
     }
 
-    val partyState by PartyRepository.state.collectAsStateWithLifecycle()
-    val partyStream by PartyRepository.sharedStream.collectAsStateWithLifecycle()
-    val party = partyState.party
-    val contentKey = partyMediaKey(
-        metaType = launch.parentMetaType ?: launch.type,
-        metaId = launch.parentMetaId ?: effectiveVideoId,
-        season = launch.seasonNumber,
-        episode = launch.episodeNumber,
-    )
-    val partySource = party?.media?.takeIf { it.key == contentKey }?.source
-    val partySourceLabel = stringResource(Res.string.party_source)
-    val streamHighlight: (StreamItem) -> String? = remember(partySource, partySourceLabel) {
-        { stream -> if (partySource?.matches(stream) == true) partySourceLabel else null }
-    }
-    val sharedLabel = stringResource(Res.string.party_shared_by, party?.member(party.hostMemberId)?.displayName.orEmpty())
-    val isHost = party?.isHost == true
-    val sharedStream = remember(partyStream, sharedLabel, isHost, contentKey) {
-        partyStream
-            ?.takeIf { !isHost && it.mediaKey == contentKey }
-            ?.let { SharedStream(label = sharedLabel, stream = it.toStreamItem()) }
-    }
-
     Box(modifier = Modifier.fillMaxSize()) {
-        CompositionLocalProvider(
-            LocalStreamHighlight provides streamHighlight,
-            LocalSharedStream provides sharedStream,
-        ) {
-            StreamsScreen(
-                showLoadingScreen = showLoadingScreen,
-                type = launch.type,
-                fromContinueWatching = launch.fromContinueWatching,
-                videoId = effectiveVideoId,
-                parentMetaId = launch.parentMetaId ?: effectiveVideoId,
-                parentMetaType = launch.parentMetaType ?: launch.type,
-                title = launch.title,
-                logo = launch.logo,
-                poster = launch.poster,
-                background = launch.background,
-                seasonNumber = launch.seasonNumber,
-                episodeNumber = launch.episodeNumber,
-                episodeTitle = launch.episodeTitle,
-                episodeThumbnail = launch.episodeThumbnail,
-                resumePositionMs = launch.resumePositionMs,
-                resumeProgressFraction = launch.resumeProgressFraction,
-                manualSelection = launch.manualSelection,
-                startFromBeginning = launch.startFromBeginning,
-                onStreamSelected = { stream, resolvedResumePositionMs, resolvedResumeProgressFraction ->
-                    openSelectedStream(
-                        stream = stream,
-                        resolvedResumePositionMs = resolvedResumePositionMs,
-                        resolvedResumeProgressFraction = resolvedResumeProgressFraction,
-                        forceExternal = false,
-                        forceInternal = false,
-                        saveForReuse = stream != sharedStream?.stream,
-                    )
-                },
-                onStreamActionOpen = { stream, openExternally, resolvedResumePositionMs, resolvedResumeProgressFraction ->
-                    openSelectedStream(
-                        stream = stream,
-                        resolvedResumePositionMs = resolvedResumePositionMs,
-                        resolvedResumeProgressFraction = resolvedResumeProgressFraction,
-                        forceExternal = openExternally,
-                        forceInternal = !openExternally,
-                    )
-                },
-                onBack = onBack,
-                modifier = Modifier.fillMaxSize(),
-            )
-        }
         pendingP2pStreamOpen?.let { pending ->
             P2pConsentDialog(
                 onEnableP2p = {
@@ -950,11 +726,12 @@ internal fun StreamDestination(
                     )
                 },
                 onDismiss = {
+                    pendingP2pStreamOpen = null
                     if (pending.isAutoPlay) {
                         StreamsRepository.skipAutoPlayStream(pending.stream)
                         StreamsRepository.consumeAutoPlay()
+                        forwardToSources()
                     }
-                    pendingP2pStreamOpen = null
                 },
             )
         }
@@ -963,9 +740,8 @@ internal fun StreamDestination(
                 launch = launch,
                 state = streamsUiState.takeIf { it.requestToken == expectedStreamsRequestToken } ?: StreamsUiState(),
                 showStatus = playerSettings.showPlayerLoadingStatus,
-                resolvingDebridStream = resolvingDebridStream,
-                resolvingYouTubeStream = resolvingYouTubeStream,
-                onBack = onBack,
+                resolvingDebridStream = false,
+                    onBack = onBack,
                 preparingPlayback = preparingServerStream,
             )
         }

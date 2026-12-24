@@ -58,10 +58,12 @@ jobs:
           SIMKL_CLIENT_ID: ${{ secrets.SIMKL_CLIENT_ID }}
           MDBLIST_CLIENT_ID: ${{ secrets.MDBLIST_CLIENT_ID }}
           INTRODB_API_URL: ${{ secrets.INTRODB_API_URL }}
+          SPORTS_ADDON_URL: ${{ secrets.SPORTS_ADDON_URL }}
+          SPORTS_BRIDGE_ADDON_URL: ${{ secrets.SPORTS_BRIDGE_ADDON_URL }}
         run: |
           : > local.properties
           echo "TMDB_API_KEY=$TMDB_API_KEY" >> local.properties
-          for name in NUVIO_SUPABASE_URL NUVIO_SUPABASE_ANON_KEY TRAKT_CLIENT_ID SIMKL_CLIENT_ID MDBLIST_CLIENT_ID INTRODB_API_URL; do
+          for name in NUVIO_SUPABASE_URL NUVIO_SUPABASE_ANON_KEY TRAKT_CLIENT_ID SIMKL_CLIENT_ID MDBLIST_CLIENT_ID INTRODB_API_URL SPORTS_ADDON_URL SPORTS_BRIDGE_ADDON_URL; do
             value="${!name}"
             if [ -n "$value" ]; then
               echo "$name=$value" >> local.properties
