@@ -762,6 +762,7 @@ private fun ExoPlayerSurface(
     }
 
     DisposableEffect(exoPlayer) {
+        exoPlayer.addListener(FrozenPlaybackWatchdog(exoPlayer))
         PlayerPictureInPictureManager.registerPausePlaybackCallback {
             exoPlayer.pause()
         }
