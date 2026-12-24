@@ -446,6 +446,7 @@ private fun ExoPlayerSurface(
             // Keep libass parsing for addon ASS subtitles, like sources the player builds itself.
             val mediaSourceFactory = getAssMediaSourceFactoryCompat()
                 ?: DefaultMediaSourceFactory(dataSourceFactory, extractorsFactory).apply {
+                    setLoadErrorHandlingPolicy(PlayerLoadErrorPolicy())
                     drmSessionManagerProvider?.let(::setDrmSessionManagerProvider)
                 }
             val videoSource = mediaSourceFactory.createMediaSource(videoMediaItem)
@@ -614,7 +615,10 @@ private fun ExoPlayerSurface(
             val mediaSourceFactory = DefaultMediaSourceFactory(
                 dataSourceFactory,
                 extractorsFactory,
-            ).apply { drmSessionManagerProvider?.let(::setDrmSessionManagerProvider) }
+            ).apply {
+                setLoadErrorHandlingPolicy(PlayerLoadErrorPolicy())
+                drmSessionManagerProvider?.let(::setDrmSessionManagerProvider)
+            }
 
             playerBuilder
                 .setRenderersFactory(renderersFactory)
