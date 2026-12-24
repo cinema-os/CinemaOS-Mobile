@@ -113,6 +113,7 @@ internal fun PluginRuntimeResult.toStreamItem(
     addonName = addonName,
     addonId = addonId,
     includeScraperNameInSubtitle = includeScraperNameInSubtitle,
+    addonLogo = scraper.logo?.trim()?.takeIf { it.isNotEmpty() },
 )
 
 internal fun PluginRuntimeResult.toNativeStreamItem(
@@ -130,6 +131,7 @@ private fun PluginRuntimeResult.toStreamItem(
     addonName: String,
     addonId: String,
     includeScraperNameInSubtitle: Boolean,
+    addonLogo: String? = null,
 ): StreamItem {
     val subtitleParts = listOfNotNull(
         sourceLabel.takeIf { includeScraperNameInSubtitle && it.isNotBlank() },
@@ -160,7 +162,7 @@ private fun PluginRuntimeResult.toStreamItem(
         url = url,
         infoHash = infoHash,
         sourceName = sourceLabel,
-        addonLogo = scraper.logo?.trim()?.takeIf { it.isNotEmpty() },
+        addonLogo = addonLogo,
         addonName = addonName,
         addonId = addonId,
         streamType = normalizeStreamType(type),

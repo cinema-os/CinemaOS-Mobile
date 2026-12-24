@@ -913,7 +913,7 @@ private fun PlayerScreenRuntime.RenderPlayerModals(displayedPositionMs: Long) {
             PlayerStreamsRepository.stopSourcesLoading()
             controlsVisible = true
             // Closed without ever choosing a source: there is nothing to go back to in the player.
-            if (args.openSourcesOnStart && activeSourceUrl.isBlank() && activeTorrentInfoHash == null) requestBack()
+            if (args.openSourcesOnStart && activeSourceUrl.isBlank() && activeTorrentInfoHash == null) args.onBack()
         },
         isSeries = isSeries,
         showEpisodesPanel = showEpisodesPanel,
