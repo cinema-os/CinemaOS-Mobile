@@ -375,6 +375,7 @@ private fun ExoPlayerSurface(
                     AutoSyncExtractorsFactory(audioDelegate, sourceUrl)
                 } else factory
             }
+            .let { CuelessMkvExtractorsFactory(it) }
     }
     val dataSourceFactory = remember(
         context,
