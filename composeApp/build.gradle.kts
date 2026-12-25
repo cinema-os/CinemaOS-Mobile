@@ -640,5 +640,8 @@ composeCompiler {
 
 // Preserve the failure cause in CI logs when a device-independent regression fails.
 tasks.withType<org.gradle.api.tasks.testing.Test>().configureEach {
+    // Robolectric downloads its Android jars itself, and Maven Central rate-limits CI runners (429).
+    systemProperty("robolectric.dependency.repo.url", "https://maven-central.storage-download.googleapis.com/maven2")
+    systemProperty("robolectric.dependency.repo.id", "google-maven-central")
     testLogging.exceptionFormat = org.gradle.api.tasks.testing.logging.TestExceptionFormat.FULL
 }
