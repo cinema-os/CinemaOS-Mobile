@@ -8,6 +8,11 @@ import com.nuvio.app.features.streams.cinema.Addon111477Scraper
 import com.nuvio.app.features.streams.cinema.PunkflixScraper
 import com.nuvio.app.features.streams.cinema.PurStreamScraper
 import com.nuvio.app.features.streams.cinema.MoveNerdsScraper
+import com.nuvio.app.features.streams.cinema.VidNestScraper
+import com.nuvio.app.features.streams.cinema.VidBoltScraper
+import com.nuvio.app.features.streams.cinema.VidriftScraper
+import com.nuvio.app.features.streams.cinema.MoviesBazarScraper
+// import com.nuvio.app.features.streams.cinema.SsrMoviesScraper
 import com.nuvio.app.features.streams.cinema.FourMoviesScraper
 import com.nuvio.app.features.streams.cinema.LmScriptScraper
 import com.nuvio.app.features.streams.cinema.AniZoneScraper
@@ -26,7 +31,7 @@ import com.nuvio.app.features.streams.cinema.CncVerseScraper
 actual object NativeCinemaSources {
     private val http by lazy { CinemaHttp() }
 
-    /** Priority order: CNCVerse > HdHub > MovieBox > Hindmoviez > 4KHDHub > VegaMovies > HDhub4u > MoviesDrive > Punkflix > PurStream > 111477 > MoveNerds > 4Movies > LMScript > DesiFlix > AnimeSalt > AniZone > Torrentio. */
+    /** Priority order: CNCVerse > HdHub > MovieBox > Hindmoviez > 4KHDHub > VegaMovies > HDhub4u > MoviesDrive > Punkflix > PurStream > 111477 > MoveNerds > VidNest > VidBolt > Vidrift > MoviesBazar > 4Movies > LMScript > DesiFlix > AnimeSalt > AniZone > Torrentio. */
     private val scrapers: List<CinemaScraper> by lazy {
         listOf(
             CncVerseScraper(http),
@@ -34,7 +39,8 @@ actual object NativeCinemaSources {
             HindmoviezScraper(http), FourKHdHubScraper(http), VegaMoviesScraper(http),
             HdHub4uScraper(http), MoviesDriveScraper(http),
             PunkflixScraper(http), PurStreamScraper(http), Addon111477Scraper(http),
-            MoveNerdsScraper(http), FourMoviesScraper(http), LmScriptScraper(http),
+            MoveNerdsScraper(http), VidNestScraper(http), VidBoltScraper(http), VidriftScraper(http),
+            MoviesBazarScraper(http), FourMoviesScraper(http), LmScriptScraper(http),
             DesiFlixScraper(http),
             AnimeSaltScraper(http), AniZoneScraper(http),
             TorrentioScraper(http),
