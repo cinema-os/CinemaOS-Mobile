@@ -97,6 +97,7 @@ jobs:
           ./gradlew :composeApp:testAndroidHostTest \
             --tests '*StreamingBufferProfileTest' \
             --tests '*CinemaSourceTest' \
+            --tests '*StreamingModeTest' \
             --tests '*AutoPlayRankingTest' \
             --tests '*AdaptiveStreamDownloadsTest' \
             --tests '*LoadingIndicatorTest' \

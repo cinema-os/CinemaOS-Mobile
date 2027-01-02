@@ -5,13 +5,18 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 
-/** CinemaOS-only switches: launch intro and the preferred source audio language. */
+/** CinemaOS-only switches: Streaming mode, launch intro and the preferred source audio language. */
 internal object CinemaSettingsRepository {
     private const val INTRO_KEY = "show_intro_on_launch"
     private const val AUDIO_LANG_KEY = "preferred_source_audio_language"
     private const val PORTRAIT_PLAYER_KEY = "player_follow_device_orientation"
     private const val REMEMBER_AUDIO_LANG_KEY = "remember_picked_audio_language"
+    private const val STREAMING_MODE_KEY = "streaming_mode"
     const val DEFAULT_AUDIO_LANGUAGE = "en"
+
+    /** On: videos come from CinemaOS's own sources. Off: from the user's addons and plugins. */
+    private val _streamingMode = MutableStateFlow(CinemaPrefs.getBoolean(STREAMING_MODE_KEY, true))
+    val streamingMode: StateFlow<Boolean> = _streamingMode.asStateFlow()
 
     /** On: the language picked in the player is used for the next titles too. Off: the set language stays fixed. */
     private val _rememberPickedLanguage = MutableStateFlow(CinemaPrefs.getBoolean(REMEMBER_AUDIO_LANG_KEY, true))
@@ -30,11 +35,17 @@ internal object CinemaSettingsRepository {
 
     /** Re-reads persisted values (the Android store is attached after this object may have been touched). */
     fun reload() {
+        _streamingMode.value = CinemaPrefs.getBoolean(STREAMING_MODE_KEY, true)
         _rememberPickedLanguage.value = CinemaPrefs.getBoolean(REMEMBER_AUDIO_LANG_KEY, true)
         _showIntro.value = CinemaPrefs.getBoolean(INTRO_KEY, false)
         _followDeviceOrientation.value = CinemaPrefs.getBoolean(PORTRAIT_PLAYER_KEY, false)
         _preferredAudioLanguage.value =
             CinemaPrefs.getString(AUDIO_LANG_KEY)?.takeIf { it.isNotBlank() } ?: DEFAULT_AUDIO_LANGUAGE
+    }
+
+    fun setStreamingMode(enabled: Boolean) {
+        _streamingMode.value = enabled
+        CinemaPrefs.putBoolean(STREAMING_MODE_KEY, enabled)
     }
 
     fun setShowIntro(enabled: Boolean) {

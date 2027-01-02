@@ -39,6 +39,7 @@ import com.nuvio.app.features.streams.StreamItem
 import com.nuvio.app.features.streams.StreamLaunchStore
 import com.nuvio.app.features.streams.PLAYBACK_STREAM_SEARCH_MAX_AGE_MS
 import com.nuvio.app.features.streams.STREAM_SEARCH_MAX_AGE_MS
+import com.nuvio.app.features.streams.StreamingMode
 import com.nuvio.app.features.streams.hasFreshSearch
 import com.nuvio.app.features.streams.StreamLinkCacheRepository
 import com.nuvio.app.features.streams.StreamsRepository
@@ -311,6 +312,7 @@ internal fun StreamDestination(
             configuredMaxAgeMs
         }
         val cached = StreamLinkCacheRepository.getValid(cacheKey, maxAgeMs)
+            ?.takeIf { StreamingMode.mayReplay(it.addonId, it.addonName, effectiveVideoId) }
         if (cached != null) {
             if (cached.url.isBlank() && !cached.infoHash.isNullOrBlank()) {
                 val cachedStream = StreamItem(

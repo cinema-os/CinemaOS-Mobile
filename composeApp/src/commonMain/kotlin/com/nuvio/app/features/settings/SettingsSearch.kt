@@ -36,6 +36,7 @@ import com.nuvio.app.core.ui.NuvioTokens
 import com.nuvio.app.core.ui.nuvio
 import com.nuvio.app.features.p2p.P2pSettingsRepository
 import com.nuvio.app.features.player.PlayerSettingsRepository
+import com.nuvio.app.features.streams.StreamingMode
 import com.nuvio.app.isIos
 import com.nuvio.app.supportsPosterNavigationMotion
 import nuvio.composeapp.generated.resources.*
@@ -108,6 +109,8 @@ internal fun settingsSearchEntries(
     val detailPage = stringResource(Res.string.compose_settings_page_meta_screen)
     val continueWatchingPage = stringResource(Res.string.compose_settings_page_continue_watching)
     val posterStylePage = stringResource(Res.string.compose_settings_page_poster_customization)
+    val addonsPage = stringResource(Res.string.compose_settings_page_addons)
+    val pluginsPage = stringResource(Res.string.compose_settings_page_plugins)
     val collectionsPage = stringResource(Res.string.collections_header)
     val tmdbPage = stringResource(Res.string.compose_settings_page_tmdb_enrichment)
     val mdbListPage = stringResource(Res.string.compose_settings_page_mdblist_ratings)
@@ -451,6 +454,40 @@ internal fun settingsSearchEntries(
         description = stringResource(Res.string.settings_appearance_poster_customization_description),
     )
 
+    if (StreamingMode.isAvailable) {
+        addPage(
+            page = SettingsPage.ContentDiscovery,
+            key = "streaming-mode",
+            title = stringResource(Res.string.streaming_mode_title),
+            description = stringResource(Res.string.streaming_mode_subtitle),
+        )
+    }
+    addPage(
+        page = SettingsPage.Addons,
+        key = "addons",
+        title = addonsPage,
+        description = stringResource(
+            if (personalMediaAddonCopyEnabled) {
+                Res.string.settings_content_discovery_addons_description_appstore
+            } else {
+                Res.string.settings_content_discovery_addons_description
+            },
+        ),
+    )
+    addPage(
+        page = SettingsPage.MediaServers,
+        key = "media-servers",
+        title = stringResource(Res.string.compose_settings_page_media_servers),
+        description = stringResource(Res.string.settings_content_discovery_media_servers_description),
+    )
+    if (pluginsEnabled) {
+        addPage(
+            page = SettingsPage.Plugins,
+            key = "plugins",
+            title = pluginsPage,
+            description = stringResource(Res.string.settings_content_discovery_plugins_description),
+        )
+    }
     addPage(
         page = SettingsPage.Homescreen,
         key = "home-layout",
