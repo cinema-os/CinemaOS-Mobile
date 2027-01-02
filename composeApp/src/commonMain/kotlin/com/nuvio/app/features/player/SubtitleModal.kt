@@ -325,9 +325,8 @@ fun SubtitleModal(
                                             selected = option.id == selectedOptionId,
                                             onClick = {
                                                 pendingOptionId = option.id
-                                                // With "Always show" on, the language picked is the new default.
+                                                // The language picked is the new default.
                                                 if (
-                                                    alwaysShow &&
                                                     activeLanguageKey != SubtitleOffLanguageKey &&
                                                     activeLanguageKey != SubtitleUnknownLanguageKey
                                                 ) {

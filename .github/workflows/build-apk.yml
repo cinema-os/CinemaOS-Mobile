@@ -101,6 +101,7 @@ jobs:
             --tests '*AppAnalyticsTest' \
             --tests '*PluginContentIdsTest' \
             --tests '*AutoPlayRankingTest' \
+            --tests '*SourceLanguageSettingTest' \
             --tests '*AdaptiveStreamDownloadsTest' \
             --tests '*LoadingIndicatorTest' \
             --tests '*SettingsNavigationTest' \

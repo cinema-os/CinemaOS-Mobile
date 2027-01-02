@@ -194,9 +194,7 @@ internal fun PlayerScreenModalHosts(
                 if (enabled) languageKey ?: "en" else SubtitleLanguageOption.NONE,
             )
         },
-        onPreferredLanguagePicked = { languageKey ->
-            PlayerSettingsRepository.setPreferredSubtitleLanguage(languageKey)
-        },
+        onPreferredLanguagePicked = PreferredLanguageMemory::learnFromSubtitle,
         secondarySubtitleItems = secondarySubtitleItems,
         selectedSecondarySubtitleKey = selectedSecondarySubtitleKey,
         onSecondarySubtitleSelected = onSecondarySubtitleSelected,
