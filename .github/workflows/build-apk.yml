@@ -98,6 +98,8 @@ jobs:
             --tests '*StreamingBufferProfileTest' \
             --tests '*CinemaSourceTest' \
             --tests '*StreamingModeTest' \
+            --tests '*AppAnalyticsTest' \
+            --tests '*PluginContentIdsTest' \
             --tests '*AutoPlayRankingTest' \
             --tests '*AdaptiveStreamDownloadsTest' \
             --tests '*LoadingIndicatorTest' \

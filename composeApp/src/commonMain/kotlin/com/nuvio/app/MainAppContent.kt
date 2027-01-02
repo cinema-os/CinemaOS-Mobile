@@ -55,6 +55,7 @@ import com.nuvio.app.core.ui.LocalVerticalBarPadding
 import com.nuvio.app.core.ui.collectMappedAsState
 import com.nuvio.app.navigation.PosterNavigationState
 import com.nuvio.app.navigation.posterNavigationEntry
+import com.nuvio.app.core.analytics.AppAnalytics
 import com.nuvio.app.core.auth.AuthRepository
 import com.nuvio.app.core.auth.AuthState
 import com.nuvio.app.core.auth.DeviceSessionRegistration
@@ -267,6 +268,9 @@ internal fun MainAppContent(
         LaunchedEffect(currentRoute, posterNavigationEnabled) {
             val request = posterNavigation.active
             if (!posterNavigationEnabled || (request != null && currentRoute != request.to)) posterNavigation.clear()
+        }
+        LaunchedEffect(ownsAppRuntime) {
+            if (ownsAppRuntime) AppAnalytics.run()
         }
         LaunchedEffect(posterNavigation.active?.to) {
             posterNavigation.active?.to?.let { route ->
@@ -1305,6 +1309,12 @@ internal fun MainAppContent(
                 )
             } else {
                 WatchProgressRepository.removeProgress(contentId = item.parentMetaId)
+                // Episodes already watched would bring the show straight back as "Up next".
+                if (item.seasonNumber != null) {
+                    ContinueWatchingPreferencesRepository.addDismissedNextUpKey(
+                        nextUpDismissKey(item.parentMetaId, item.seasonNumber, item.episodeNumber),
+                    )
+                }
             }
         }
 

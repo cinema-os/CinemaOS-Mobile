@@ -337,7 +337,7 @@ private fun CoroutineScope.launchStreamSearchTasks(
                 )
             }.getOrNull() ?: pluginContentId(targets.videoId, targets.season, targets.episode)
             val anime = if (tmdbId.all(Char::isDigit)) {
-                async { runCatchingUnlessCancelled { NativeCinemaSources.isAnimeTmdb(tmdbId, targets.type) }.getOrDefault(false) }
+                async { runCatchingUnlessCancelled { NativeCinemaSources.isAnimeTmdb(tmdbId, targets.type) }.getOrNull() }
             } else {
                 null
             }
@@ -406,7 +406,7 @@ private fun CoroutineScope.launchStreamSearchTasks(
         async {
             runCatchingUnlessCancelled {
                 val id = TmdbService.ensureTmdbId(videoId = contentId, mediaType = targets.type)
-                id != null && id.all(Char::isDigit) && NativeCinemaSources.isAnimeTmdb(id, targets.type)
+                id != null && id.all(Char::isDigit) && NativeCinemaSources.isAnimeTmdb(id, targets.type) != false
             }.getOrDefault(false)
         }
     } else {
@@ -416,6 +416,7 @@ private fun CoroutineScope.launchStreamSearchTasks(
         providerGroup.scrapers.forEach { scraper ->
             launch {
                 // Anime scrapers only answer for anime: kitsu / anilist ids, or TMDB titles that ARM maps to anime.
+                // When ARM cannot be reached they are asked anyway: each of them looks the title up itself.
                 if (animeCheck != null && isAnimeProviderName(scraper.name) && !animeCheck.await()) {
                     onCompletion(StreamLoadCompletion.PluginScraper(providerGroup.addonId, emptyList(), null))
                     return@launch

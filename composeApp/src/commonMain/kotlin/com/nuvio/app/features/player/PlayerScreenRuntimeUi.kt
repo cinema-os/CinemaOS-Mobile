@@ -35,6 +35,7 @@ import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.nuvio.app.core.analytics.AppAnalytics
 import com.nuvio.app.core.ui.NuvioStatusModal
 import com.nuvio.app.core.ui.LocalFold
 import com.nuvio.app.features.p2p.P2pStreamingState
@@ -274,6 +275,7 @@ internal fun PlayerScreenRuntime.RenderPlayerRuntimeUi(
                         refreshAudioTracksIfChanged()
                         if (isLivePlayback) liveSourceKey = sourcePlaybackKey
                         if (snapshot.isPlaying && !snapshot.isLoading) playedSourceKey = sourcePlaybackKey
+                        if (snapshot.isPlaying && !snapshot.isLoading) AppAnalytics.onPlaying(activeSourceUrl, activeProviderName)
                         if (!snapshot.isLoading) initialLoadCompleted = true
                         if (snapshot.isEnded) {
                             shouldPlay = false
@@ -298,6 +300,7 @@ internal fun PlayerScreenRuntime.RenderPlayerRuntimeUi(
                         // the engine's own decoder/MIME retries have already been tried.
                         errorMessage = message
                         if (message != null) {
+                            AppAnalytics.onSourceFailed(activeSourceUrl, activeProviderName)
                             scrubbingPositionMs = null
                             controlsVisible = !playerControlsLocked
                             removeFailedStreamFromCache()

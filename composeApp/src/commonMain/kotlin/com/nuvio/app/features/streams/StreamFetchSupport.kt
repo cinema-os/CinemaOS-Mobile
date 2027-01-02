@@ -39,7 +39,7 @@ internal fun NativeCinemaProvider.toTarget(): NativeProviderTarget =
 
 /** Anime ids (kitsu / anilist / mal ...) belong to the anime plugins, not the native movie / series sources. */
 internal fun isAnimeVideoId(videoId: String): Boolean =
-    Regex("^(kitsu|anilist|mal|myanimelist|anidb)[:/]", RegexOption.IGNORE_CASE).containsMatchIn(videoId.trim())
+    Regex("^(kitsu|anilist|mal|myanimelist|anidb|anime)[:/]", RegexOption.IGNORE_CASE).containsMatchIn(videoId.trim())
 
 internal fun supportsNativeSources(type: String, videoId: String): Boolean =
     !isAnimeVideoId(videoId) && !isSportsVideoId(videoId) && when (type.lowercase()) {
